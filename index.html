@@ -830,6 +830,19 @@ const cloud1=cloudForm;cloudForm=window.cloudForm=()=>{cloud1();const t=$('#cfgt
  b.onclick=()=>{box.hidden=!box.hidden;b.textContent=box.hidden?'Edit cloud settings':'Cancel editing'};box.before(b);
  const off=$('.sheet [onclick="cloudOff()"]');if(off){off.textContent='Use default settings';off.disabled=!localStorage.fbcfg}};
 cloudOff=window.cloudOff=()=>ask('Go back to the default settings?','The edited settings on this device will be removed.','Yes, use default',()=>{localStorage.removeItem('fbcfg');location.reload()});
+
+/* ---------- add a product by scanning its barcode ---------- */
+const openScanned=code=>{code=String(code).trim();if(!code)return;const p=S.products.find(x=>String(x.sku)===code);closeM();
+ if(p){prodForm(p.id);return toast('Already in your list. You can edit it here.')}
+ prodForm();const f=$('#pk');if(f){f.value=code;toast('Barcode '+code+' added. Fill in the details.')}};
+window.scanAdd=()=>{modal(head('Scan to add product')+`<div id="reader" style="margin-top:10px;border-radius:16px;overflow:hidden"></div><p style="margin:8px 0">Point the rear camera at the barcode, or type the number.</p><input id="bc" inputmode="numeric" placeholder="Barcode number"><button class="btn" id="bcgo" style="width:100%;margin-top:8px">Continue</button>`);
+ const bc=$('#bc');$('#bcgo').onclick=()=>openScanned(bc.value);bc.onkeydown=e=>{if(e.key==='Enter')openScanned(bc.value)};
+ if(!window.Html5Qrcode)return toast('Camera scanner could not load. Type the number instead.');
+ let done=false;SC=new Html5Qrcode('reader');
+ SC.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},code=>{if(done)return;done=true;openScanned(code)},()=>{}).catch(()=>toast('Camera not available. Type the number instead.'))};
+const manage0=vManage;vManage=window.vManage=()=>{manage0();const add=$('#main [onclick="prodForm()"]');if(!add)return;
+ const w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';add.before(w);
+ w.innerHTML='<button class="btn g" onclick="scanAdd()"><i data-lucide="scan-line"></i>Scan barcode</button>';w.append(add)};
 await initDB();
 /* record every price change, and send large product batches in small parts */
 const stamp=o=>{const old=S.products.find(x=>x.id===o.id);return old&&+old.price!==+o.price?{...o,ph:[{from:+old.price,to:+o.price,ts:Date.now()},...(old.ph||[])].slice(0,10)}:o};
