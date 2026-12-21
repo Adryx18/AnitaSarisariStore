@@ -3,11 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Anita's Sari-sari Store</title>
+<title>Anita Sari-Sari Store</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lilita+One&display=swap">
 <meta name="theme-color" content="#15803D">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Anita's Sari-sari Store">
+<meta name="apple-mobile-web-app-title" content="Anita Sari-Sari Store">
 <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2315803D'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EA%3C/text%3E%3C/svg%3E">
 <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -103,13 +104,27 @@ details>summary{cursor:pointer;min-height:32px}
 </style>
 </head>
 <body>
+<div id="splash" role="img" aria-label="Anita Sari-Sari Store"><div class="logo"><span class="l1">Anita</span><span class="l2">Sari-Sari Store</span><i></i></div></div>
+<style>
+#splash{position:fixed;inset:0;z-index:999;background:radial-gradient(circle,#16A34A,#14532D);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .6s}
+#splash .logo{font-family:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;line-height:1.05}
+#splash span{display:block}
+#splash .l1{font-size:clamp(72px,22vw,160px);color:#FACC15;text-shadow:0 5px 0 #0B3D20;animation:rise .7s cubic-bezier(.2,.8,.3,1) both}
+#splash .l2{font-size:clamp(30px,8.5vw,64px);color:#fff;letter-spacing:.02em;animation:rise .7s .2s cubic-bezier(.2,.8,.3,1) both}
+#splash i{display:block;height:7px;border-radius:7px;background:#FACC15;margin-top:14px;animation:grow .6s .6s ease-out both}
+@keyframes rise{from{opacity:0;transform:translateY(24px)}}@keyframes grow{from{transform:scaleX(0)}}
+header #sname{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;letter-spacing:.02em}
+@media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
+</style>
+<script>setTimeout(function(){var e=document.getElementById('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(function(){e.remove()},650)},2200)</script>
 <div class="wrap">
  <div id="banner"></div>
  <header>
-  <div><small>Welcome Back,</small><b id="sname">Anita's Sari-sari Store</b></div>
+  <div><b id="sname">Anita Sari-Sari Store</b></div>
   <div style="display:flex;gap:8px;align-items:center">
    <button class="sync" id="sync" onclick="cloudForm()" style="min-height:30px;border:0" aria-label="Cloud sync settings">Starting…</button>
    <button class="ic" onclick="go('help')" aria-label="Help"><i data-lucide="circle-help"></i></button><button class="ic" onclick="toggleTheme()" aria-label="Dark mode"><i data-lucide="moon"></i></button>
+   <button class="ic" onclick="heldList()" aria-label="Held orders"><i data-lucide="pause-circle"></i><span class="badge" id="hcnt">0</span></button>
    <button class="ic" onclick="openCart()" aria-label="Cart"><i data-lucide="shopping-cart"></i><span class="badge" id="cnt">0</span></button>
   </div>
  </header>
@@ -123,13 +138,12 @@ details>summary{cursor:pointer;min-height:32px}
 <script type="module">
 /* ======================= FIREBASE CONFIG — PASTE YOURS HERE ======================= */
 let firebaseConfig = {
-  apiKey: "AIzaSyAdwscYkUZTJOQW454G0NoPSTNW70xNqdo",
-  authDomain: "anita-store.firebaseapp.com",
-  projectId: "anita-store",
-  storageBucket: "anita-store.firebasestorage.app",
-  messagingSenderId: "1020795598017",
-  appId: "1:1020795598017:web:70163906bf2a2470345040",
-  measurementId: "G-52DSN5G2FP"
+  apiKey: "AIzaSyCmjs6RK4nYC5LV5iI8NvGz5oPNCkLLT5E",
+  authDomain: "anitasarisaristore.firebaseapp.com",
+  projectId: "anitasarisaristore",
+  storageBucket: "anitasarisaristore.firebasestorage.app",
+  messagingSenderId: "268219611369",
+  appId: "1:268219611369:web:3ff4847ad59750f2e21878"
 };
 /* If apiKey is empty, the app runs in Demo Mode. You can also paste your config inside the app: tap the sync pill > Cloud sync. */
 try{const sv=JSON.parse(localStorage.fbcfg||'null');if(sv&&sv.apiKey)firebaseConfig=sv}catch(e){}
@@ -138,7 +152,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const COLS=['products','transactions','stockLogs','customers','expenses','shiftReports','settings'];
 const S={};COLS.forEach(c=>S[c]=[]);
-const P0={name:"Anita's Sari-sari Store",addr:'Barangay Centro, Balanga, Bataan',phone:'09XX XXX XXXX',foot:"Thank you for shopping at Anita's Sari-sari Store!"};
+const P0={name:"Anita Sari-Sari Store",addr:'Barangay Centro, Balanga, Bataan',phone:'09XX XXX XXXX',foot:"Thank you for shopping at Anita Sari-Sari Store!"};
 const cfg=()=>{const c={...P0,...(S.settings.find(x=>x.id==='storeConfig')||{})};if(c.name==='Anita Store')c.name=P0.name;if(/Anita Store!$/.test(c.foot))c.foot=P0.foot;return c};
 const fmt=n=>'₱'+Number(n||0).toLocaleString('en-PH',{minimumFractionDigits:2,maximumFractionDigits:2});
 const dt=t=>new Date(t).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'medium'});
@@ -214,7 +228,7 @@ const expSoon=p=>p.exp&&!expired(p)&&(new Date(p.exp)-Date.now())<30*864e5;
 const expTag=p=>expired(p)?'<span class="tag" style="background:#FEE2E2;color:#B91C1C">Expired</span>':expSoon(p)?'<span class="tag">Expiring soon</span>':'';
 const stClass=p=>p.stock<=0?'out':p.stock<=(p.low??5)?'low':'ok';
 const cashier=()=>localStorage.cashier||'Owner';
-const img=p=>p.img?`<img src="${p.img}" alt="">`:(p.emo||'📦');
+const img=p=>p.img?`<img src="${p.img}" alt="" loading="lazy" decoding="async">`:(p.emo||'📦');
 function modal(h){$('#modal').innerHTML=`<div class="ov" onclick="if(event.target===this)closeM()"><div class="sheet">${h}</div></div>`;lucide.createIcons()}
 function closeM(){stopScan();$('#modal').innerHTML='';if(PD){PD=null;render()}}
 function toast(m){let t=$('#toast');if(!t){t=document.createElement('div');t.id='toast';document.body.appendChild(t)}t.textContent=m;t.className='toast on';clearTimeout(t._h);t._h=setTimeout(()=>t.className='toast',2600)}
@@ -239,7 +253,7 @@ function vHome(){
  <div class="quick"><button onclick="svcForm('load')"><i data-lucide="smartphone"></i>Load</button><button onclick="svcForm('in')"><i data-lucide="arrow-down-to-line"></i>GCash Cash In</button><button onclick="svcForm('out')"><i data-lucide="arrow-up-from-line"></i>GCash Cash Out</button></div>${H.length?`<button class="pill" onclick="heldList()">⏸ Held orders (${H.length})</button>`:''}`;
  const cats=['All Products',...new Set(['Groceries','Beverages','Snacks','Frozen','Ice Cream','Household','Personal Care',...S.products.map(p=>p.cat).filter(Boolean)])];
  $('#main').innerHTML=`${quick}
- <div class="bar"><input id="q" class="search" placeholder="Search products, categories, or barcode..." value="${esc(Q)}" oninput="Q=this.value;grid()"><button class="ic scan" onclick="scanOpen()" aria-label="Scan barcode with camera"><i data-lucide="scan-line"></i></button><button class="ic" onclick="$('#flt').classList.toggle('hide')" aria-label="Filters"><i data-lucide="sliders-horizontal"></i></button></div>
+ <div class="bar"><input id="q" class="search" placeholder="Search products, categories, or barcode..." value="${esc(Q)}" oninput="Q=this.value;clearTimeout(window.qt);window.qt=setTimeout(grid,150)"><button class="ic scan" onclick="scanOpen()" aria-label="Scan barcode with camera"><i data-lucide="scan-line"></i></button><button class="ic" onclick="$('#flt').classList.toggle('hide')" aria-label="Filters"><i data-lucide="sliders-horizontal"></i></button></div>
  <div class="pills">${cats.map(c=>`<button class="pill ${c===CAT?'on':''}" data-c="${esc(c)}" onclick="setCat(this.dataset.c)">${esc(c)}</button>`).join('')}</div>
  <div class="pills hide" id="flt">${['All','Pinned','In Stock','Low Stock','Out of Stock','Expiring Soon','Expired'].map(c=>`<button class="pill ${c===FLT?'on':''}" onclick="FLT='${c}';vHome()">${c}</button>`).join('')}
   <select style="width:auto;flex:none" onchange="SORT=this.value;grid()">${[['name','Name (A–Z)'],['pl','Price: Low–High'],['ph','Price: High–Low'],['sl','Stock: Low–High'],['best','Best Sellers']].map(o=>`<option value="${o[0]}" ${SORT===o[0]?'selected':''}>${o[1]}</option>`).join('')}</select></div>
@@ -251,7 +265,8 @@ function grid(){
  let a=S.products.filter(p=>(CAT==='All Products'||p.cat===CAT)&&(!q||[p.name,p.cat,p.sku].some(x=>String(x||'').toLowerCase().includes(q)))&&
   ({All:1,Pinned:p.pin,'In Stock':p.stock>0,'Low Stock':p.stock>0&&p.stock<=(p.low??5),'Out of Stock':p.stock<=0,'Expiring Soon':expSoon(p),Expired:expired(p)})[FLT]);
  a.sort((x,y)=>(y.pin?1:0)-(x.pin?1:0)||({name:x.name.localeCompare(y.name),pl:x.price-y.price,ph:y.price-x.price,sl:x.stock-y.stock,best:(y.sold||0)-(x.sold||0)})[SORT]);
- $('#grid').innerHTML=a.map(p=>{const n=C[p.id]||0;return `<div class="card ${p.stock<=0?'out':''}" onclick="pd('${p.id}')">
+ const k=[Q,CAT,FLT,SORT].join();if(k!==window.gk){window.gk=k;window.gl=48}window.gn=a.length;
+ $('#grid').innerHTML=a.slice(0,window.gl).map(p=>{const n=C[p.id]||0;return `<div class="card ${p.stock<=0?'out':''}" onclick="pd('${p.id}')">
   <button class="star ${p.pin?'on':''}" onclick="event.stopPropagation();pin('${p.id}')" aria-label="Pin">★</button>
   <div class="ph">${img(p)}<span class="price">${fmt(p.price)}</span></div>
   <div class="stk ${stClass(p)}">${p.stock<=0?'Out of Stock':p.stock+' Stocks Left'}</div>
@@ -738,9 +753,92 @@ nav button.on svg{animation:boing .45s}.quick button:hover,.tiles button:hover{a
 @media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
 document.head.appendChild(st);
 }
+
+/* ---------- upgrade: buy now, hold, new price, restock preview, backup ---------- */
+const css=document.createElement('style');css.textContent=`
+#grid{align-items:stretch}#grid .card{display:flex;flex-direction:column;gap:4px}
+#grid .add,#grid .qty,.buy{width:100%;min-height:44px}#grid .add,#grid .qty{margin-top:auto}
+#grid .qty{display:flex;align-items:center;justify-content:space-between}
+.btn{min-height:44px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.buy{border:1px solid var(--pri);border-radius:12px;color:var(--pri);font-weight:600}.buy:disabled{opacity:.4}
+button{transition:transform .12s ease-out,background-color .2s}button:active{transform:scale(.96)}
+.in>*{animation:soft .2s ease-out both!important;animation-delay:0s!important}@keyframes soft{from{opacity:0}}
+.cartbar,.tiles button:hover,.quick button:hover{animation:none!important}.sheet.still{animation:none!important}
+#prn{display:none}.paper{background:#fff;color:#000;padding:16px;overflow:auto}.paper table{width:100%;border-collapse:collapse;font-size:13px}.paper th,.paper td{border:1px solid #999;padding:6px;text-align:left}
+@media print{body.prn{padding:0;background:#fff}body.prn>*:not(#prn){display:none!important}body.prn #prn,body.prn #prn *{visibility:visible!important}body.prn #prn{display:block;position:absolute;left:0;top:0;width:100%}tr{break-inside:avoid}}`;document.head.appendChild(css);
+
+const modal0=modal;modal=h=>{const o=$('.sheet'),y=o?.scrollTop;modal0(h);if(o){const n=$('.sheet');n.classList.add('still');n.scrollTop=y}};
+const head=t=>`<div class="row"><b class="big">${t}</b><button onclick="closeM()" aria-label="Close">✕</button></div>`;
+const park=()=>{H.push({C:{...C},D:{...D},name:PM.note||'',at:Date.now()});localStorage.held=JSON.stringify(H);C={};D={t:'flat',v:0};Object.assign(PM,{rec:'',note:'',ref:'',cust:''})};
+window.buyNow=id=>{const p=S.products.find(x=>x.id===id);if(!p||p.stock<=0||expired(p))return toast('This item cannot be sold.');const had=cart().length;if(had)park();C={[id]:1};render(true);openCart();if(had)toast('The other order was moved to Held orders.')};
+hold=window.hold=()=>{if(!cart().length)return;park();closeM();render(true);toast('Order held. You can serve the next customer.')};
+resume=window.resume=i=>{const h=H.splice(i,1)[0];if(!h)return;if(cart().length)park();localStorage.held=JSON.stringify(H);C=h.C;D=h.D;PM.note=h.name||'';render(true);openCart()};
+const cart0=openCart;openCart=window.openCart=()=>{cart0();const L=cart();if(!L.length)return;
+ $('.sheet').firstElementChild.insertAdjacentHTML('afterend',`<p><b>${L.length}</b> product(s), <b>${L.reduce((a,x)=>a+x.q,0)}</b> item(s) selected.</p>`)};
+
+const low=()=>S.products.filter(p=>p.stock<=(p.low??5)).sort((a,b)=>a.stock-b.stock);
+const changed=()=>S.products.filter(p=>p.ph?.length&&Date.now()-p.ph[0].ts<14*864e5).sort((a,b)=>b.ph[0].ts-a.ph[0].ts);
+window.preview=kind=>{const r=kind==='restock',t=r?'Restock list':'New prices',L=r?low():changed();
+ const th=r?['Product','In stock','Unit','Qty to buy']:['Product','Old price','New price','Date'];
+ const rows=L.map(p=>r?[esc(p.name),p.stock,esc(p.unit||'pc'),'']:[esc(p.name),fmt(p.ph[0].from),fmt(p.ph[0].to),new Date(p.ph[0].ts).toLocaleDateString('en-PH')]);
+ const doc=`<h3>${esc(cfg().name)}: ${t}</h3><p>${new Date().toLocaleDateString('en-PH',{dateStyle:'long'})}</p><table><thead><tr>${th.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${rows.map(c=>`<tr>${c.map(x=>`<td>${x}</td>`).join('')}</tr>`).join('')||'<tr><td colspan="4">Nothing to list.</td></tr>'}</tbody></table>`;
+ modal(head(t)+`<div class="paper">${doc}</div><label>Paper size</label><select id="psz">${Object.entries(PAPER).map(([k,v])=>`<option value="${k}">${v[1]}</option>`).join('')}</select><button class="btn" style="width:100%;margin-top:8px" id="pgo">Print</button>`);
+ $('#pgo').onclick=()=>{let d=$('#prn');if(!d){d=document.createElement('div');d.id='prn';document.body.appendChild(d)}d.className='paper';d.innerHTML=doc+`<style>@page{size:${PAPER[$('#psz').value][0]};margin:12mm}</style>`;document.body.classList.add('prn');addEventListener('afterprint',()=>{document.body.classList.remove('prn');d.innerHTML=''},{once:true});print()}};
+
+const panels=()=>{const g=$('#grid');if(!g)return;let e=$('#extra');if(!e){e=document.createElement('div');e.id='extra';$('#main .bar').before(e)}
+ const n=changed();e.innerHTML=''+`<div class="panel"><b>New price (${n.length})</b>${n.slice(0,5).map(p=>`<div class="row"><span>${esc(p.name)}</span><span><s>${fmt(p.ph[0].from)}</s> <b>${fmt(p.ph[0].to)}</b></span></div>`).join('')||'<p>Price changes from the last 14 days appear here.</p>'}<div class="f2"><button class="btn g" onclick="preview('price')">View and print prices</button><button class="btn g" onclick="preview('restock')">Restock list (${low().length})</button></div></div>`};
+const grid0=grid;grid=()=>{grid0();const g=$('#grid');g.querySelectorAll('.card').forEach(c=>{const id=c.getAttribute('onclick').match(/pd\('(.+?)'\)/)?.[1],p=S.products.find(x=>x.id===id);if(!p)return;
+  c.insertAdjacentHTML('beforeend',`<button class="buy" ${p.stock<=0||expired(p)?'disabled':''} onclick="event.stopPropagation();buyNow('${id}')">Buy now</button>`)});
+ if(window.gn>window.gl){g.insertAdjacentHTML('beforeend',`<button class="btn g" style="grid-column:1/-1">Show more (${window.gn-window.gl} left)</button>`);g.lastElementChild.onclick=()=>{window.gl+=48;grid()}}panels()};
+const home0=vHome;vHome=()=>{home0();panels()};
+const more0=vMore;vMore=window.vMore=()=>{more0();$('#main').insertAdjacentHTML('afterbegin',`<button class="btn" style="width:100%;margin-bottom:8px" onclick="preview('restock')">View and print restock list</button>`)};
+
+window.fullBackup=()=>{if(!OWNER)return ownerLogin();dl('anita-full-backup-'+new Date().toISOString().slice(0,10)+'.json',JSON.stringify(S),'application/json');toast('Backup with photos downloaded.')};
+window.restore=restore;
+const cloud0=cloudForm;cloudForm=window.cloudForm=()=>{cloud0();$('.sheet').children[0].insertAdjacentHTML('afterend',`<button class="btn" style="width:100%;margin:8px 0" onclick="fullBackup()">Back up all data and photos</button>${OWNER?'<label class="btn g" style="width:100%;margin-bottom:8px">Restore from backup<input type="file" accept=".json" hidden onchange="restore(this.files[0])"></label>':''}`)};
+
+/* ---------- green and yellow theme, header, hold with name, responsive ---------- */
+const th=document.createElement('style');th.textContent=`
+:root{--sun:#FACC15}
+header{flex-wrap:wrap;border-bottom:4px solid var(--sun);margin-bottom:10px}header b{color:var(--pri);font-size:clamp(17px,4.5vw,24px)}
+.badge{background:var(--sun);color:#14532D;font-weight:700}
+nav button.on{box-shadow:inset 0 -3px var(--sun)}.cartbar b{color:var(--sun)}
+.buy{background:var(--sun);border-color:var(--sun);color:#14532D}.pill.on{box-shadow:0 0 0 2px var(--sun)}
+#main .bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:15;background:var(--bg);padding:8px 0;margin:0;display:flex;gap:8px}#main .bar .search{flex:1;min-width:0}
+.grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))!important}
+.card{min-width:0}.card b{overflow-wrap:anywhere}
+@media(hover:hover){.card:hover{transform:translateY(-3px)!important;box-shadow:0 8px 20px #15803d33}.card:hover .ph img{transform:none!important}}
+.sheet{overscroll-behavior:contain;padding-bottom:calc(18px + env(safe-area-inset-bottom))}
+.pdimg{aspect-ratio:auto;height:min(38vh,320px)}.pdimg img{object-fit:contain}
+.sheet .row>*{min-width:0;overflow-wrap:anywhere}
+@media(min-width:600px){.ov{align-items:center!important}.sheet{border-radius:24px!important}}
+@media(max-width:599px){header>div:first-child{width:100%}header>div:last-child{width:100%;justify-content:flex-end}#sync{margin-right:auto}.f2{grid-template-columns:1fr!important}}`;document.head.appendChild(th);
+
+const count=()=>{$('#hcnt').textContent=H.length;const n=$('#sname');if(/^anita'?s? sari/i.test(n.textContent))n.textContent='Anita Sari-Sari Store'};
+const render0=render;render=window.render=full=>{render0(full);count();lucide.createIcons()};
+hold=window.hold=()=>{if(!cart().length)return;modal(head('Hold this order')+`<label for="hn">Customer name</label><input id="hn" maxlength="40" placeholder="Example: Aling Nena" value="${esc(PM.note||'')}"><button class="btn" id="hgo" style="width:100%;margin-top:10px">Hold order</button>`);
+ $('#hgo').onclick=()=>{PM.note=$('#hn').value.trim();park();closeM();render(true);toast('Order held.')}};
+heldList=window.heldList=()=>modal(head(`Held orders (${H.length})`)+(H.map((h,i)=>`<div class="panel"><b>${esc(h.name||'Customer '+(i+1))}</b><p>${Object.entries(h.C).map(([id,q])=>q+' × '+esc(S.products.find(x=>x.id===id)?.name||'Removed item')).join(', ')}</p><p>${h.at?'Held at '+new Date(h.at).toLocaleTimeString('en-PH',{timeStyle:'short'}):''}</p><button class="btn" onclick="resume(${i})">Resume</button> <button class="btn g" onclick="dropHeld(${i})">Delete</button></div>`).join('')||'<p>No held orders. Use Hold order in the cart to save one here.</p>'));
+const cart1=openCart;openCart=window.openCart=()=>{if(cart().length)return cart1();modal(head('Your cart')+'<p>Your cart is empty. Tap a product’s add button to start an order.</p>')};
+
+/* ---------- default cloud settings with an Edit button ---------- */
+const cloud1=cloudForm;cloudForm=window.cloudForm=()=>{cloud1();const t=$('#cfgtxt');if(!t)return;
+ const box=document.createElement('div');box.hidden=true;const label=t.previousElementSibling,saveBtn=t.nextElementSibling;
+ label.before(box);box.append(label,t,saveBtn);t.value='const firebaseConfig = '+JSON.stringify(firebaseConfig,null,2)+';';
+ const b=document.createElement('button');b.className='btn g';b.style.cssText='width:100%;margin:8px 0';b.textContent='Edit cloud settings';
+ b.onclick=()=>{box.hidden=!box.hidden;b.textContent=box.hidden?'Edit cloud settings':'Cancel editing'};box.before(b);
+ const off=$('.sheet [onclick="cloudOff()"]');if(off){off.textContent='Use default settings';off.disabled=!localStorage.fbcfg}};
+cloudOff=window.cloudOff=()=>ask('Go back to the default settings?','The edited settings on this device will be removed.','Yes, use default',()=>{localStorage.removeItem('fbcfg');location.reload()});
 await initDB();
+/* record every price change, and send large product batches in small parts */
+const stamp=o=>{const old=S.products.find(x=>x.id===o.id);return old&&+old.price!==+o.price?{...o,ph:[{from:+old.price,to:+o.price,ts:Date.now()},...(old.ph||[])].slice(0,10)}:o};
+const save0=DB.save,commit0=DB.commit;
+DB.save=(c,o)=>save0(c,c==='products'?stamp(o):o);
+DB.commit=async ops=>{ops=ops.map(x=>x.c==='products'&&x.o?{...x,o:stamp(x.o)}:x);if(ops.length>25&&ops.every(x=>x.c==='products'&&x.o)){for(let i=0;i<ops.length;i+=25)await commit0(ops.slice(i,i+25))}else await commit0(ops)};
+
 addEventListener('online',()=>{foot();sync(firebaseConfig.apiKey?'Connecting…':'Demo — saved on this phone')});addEventListener('offline',()=>sync('Offline — saved on this phone for now'));
-foot();render(true);
+foot();render(true);count();
 </script>
 </body>
 </html>
