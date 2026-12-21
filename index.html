@@ -171,10 +171,9 @@ async function initDB(){
    const A=await import(u+'firebase-app.js'),F=await import(u+'firebase-firestore.js');
    const app=A.initializeApp(firebaseConfig);
    const Au=await import(u+'firebase-auth.js'),au=Au.getAuth(app);await au.authStateReady();
-   if(!au.currentUser){sync('Sign in to sync');await new Promise(done=>{const d=document.createElement('div');d.className='ov';d.style.cssText='align-items:center;background:var(--bg);padding:16px';
-    d.innerHTML='<div class="sheet" style="border-radius:24px;text-align:center"><b class="big">Connect this device</b><p style="margin:10px 0;color:var(--tx2)">Sign in once with a Google account the owner allowed. It keeps this device in sync.</p><button class="btn" style="width:100%;min-height:52px">Sign in with Google</button><p role="alert" style="margin-top:10px;font-size:13px"></p></div>';
-    document.body.appendChild(d);d.querySelector('button').onclick=()=>Au.signInWithPopup(au,new Au.GoogleAuthProvider()).then(()=>{d.remove();sync('Connecting…');done()}).catch(e=>d.querySelector('[role=alert]').textContent='Sign-in failed: '+e.code)})}
-   window.GA={email:au.currentUser.email,token:()=>au.currentUser.getIdToken(),out:()=>{if(SYN!=='Saved to cloud'&&!SYN.startsWith('Sync blocked'))return toast('Wait until everything is saved to cloud.');Au.signOut(au).then(()=>location.reload())}};
+   const sess=au.currentUser;
+   if(sess)window.GA={email:sess.email,token:()=>sess.getIdToken(),out:()=>Au.signOut(au).then(()=>location.reload())};
+   window.signIn=()=>Au.signInWithPopup(au,new Au.GoogleAuthProvider()).then(()=>location.reload()).catch(e=>toast('Sign-in failed: '+e.code));
    const fs=F.initializeFirestore(app,{localCache:F.persistentLocalCache({tabManager:F.persistentMultipleTabManager()})});
    const M={};
    COLS.forEach(c=>F.onSnapshot(F.collection(fs,c),{includeMetadataChanges:true},s=>{
@@ -708,6 +707,36 @@ window.testSync=async()=>{const d=$('#diag');d.textContent='Testing…';let m;
  }catch(e){m='Cannot reach Firebase. Check your internet, turn off VPN or ad blocker, then try again.'}
  d.textContent=m};
 setTimeout(()=>{if(firebaseConfig.apiKey&&SYN==='Connecting…')sync('Not connected — tap for help')},12000);
+}
+/* ===== OPTIONAL SIGN-IN + DOODLE THEME ===== */
+{
+const trusted=()=>!!window.GA&&(cfg().trusted||[]).includes(GA.email);
+const trust=()=>{if(window.GA&&!trusted())DB.save('settings',{...cfg(),id:'storeConfig',trusted:[...(cfg().trusted||[]),GA.email]})};
+const r=render;render=full=>{if(trusted())OWNER=true;r(full);foot()};
+const pg=pinGo;pinGo=window.pinGo=async n=>{await pg(n);if(OWNER)trust()};
+const out=ownerOut;ownerOut=window.ownerOut=()=>trusted()?account():out();
+window.account=()=>{if(window.GA)return modal(`<b class="big">Your account</b><p style="margin:8px 0">${esc(GA.email)}<br>${trusted()?'Trusted: no passcode needed.':'Enter the passcode once to trust this account.'}</p>${trusted()?'':'<button class="btn" style="width:100%" onclick="ownerLogin()">Enter passcode once</button>'}<button class="btn g" style="width:100%;margin-top:8px" onclick="GA.out()">Sign out</button>`);
+ if(!window.signIn)return toast('Sign-in is not available right now.');signIn()};
+const h=vHome;vHome=window.vHome=()=>{h();$('.hero h1').insertAdjacentHTML('afterend','<svg class="scrib" viewBox="0 0 220 18" aria-hidden="true"><path d="M3 12Q30 2 55 10T110 9T165 9T217 6"/></svg>');
+ $('.hero').insertAdjacentHTML('beforeend',`<button onclick="account()">👤 ${window.GA?'My account':'Sign in (optional)'}</button>`+['🍞','🥤','🍜','✨'].map((e,i)=>`<i class="fl" style="right:${4+i*11}%;top:${i%2?44:10}px;animation-delay:${i*.4}s" aria-hidden="true">${e}</i>`).join(''))};
+const g=go;go=window.go=v=>{g(v);const m=$('#main');m.classList.remove('in');void m.offsetWidth;m.classList.add('in')};
+const q=qty;qty=window.qty=(...a)=>{q(...a);const b=$('#cnt');b.classList.remove('boing');void b.offsetWidth;b.classList.add('boing')};
+const doodle=encodeURIComponent("<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180' fill='none' stroke='#16a34a' stroke-opacity='.17' stroke-width='2.5' stroke-linecap='round'><path d='M12 30q10-18 20 0t20 0M130 20l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1zM30 110c25-25 40 20 15 20s0-35 25-20M120 120q20 5 25 30m0 0-10-6m10 6 4-11'/><circle cx='95' cy='70' r='7'/></svg>");
+const st=document.createElement('style');st.textContent=`
+@import url('https://fonts.googleapis.com/css2?family=Caveat:wght@700&display=swap');
+body{background-image:url("data:image/svg+xml,${doodle}")}
+.hero{position:relative;overflow:hidden}.hero h1{font-family:Caveat,cursive;font-size:clamp(32px,7vw,48px);max-width:75%}
+.scrib{width:220px;max-width:70%;display:block;fill:none;stroke:#FCD34D;stroke-width:5;stroke-linecap:round}.scrib path{stroke-dasharray:260;animation:draw 1.2s ease both}
+@keyframes draw{from{stroke-dashoffset:260}}
+.fl{position:absolute;font-style:normal;font-size:30px;pointer-events:none;animation:float 3s ease-in-out infinite}@keyframes float{50%{transform:translateY(-12px) rotate(12deg)}}
+.in>*{animation:pop .45s cubic-bezier(.2,1.4,.4,1) both}.in>:nth-child(2){animation-delay:.06s}.in>:nth-child(3){animation-delay:.12s}.in>:nth-child(n+4){animation-delay:.18s}
+@keyframes pop{from{opacity:0;transform:translateY(18px) scale(.96)}}
+.boing{animation:boing .45s}@keyframes boing{40%{transform:scale(1.7)}}
+nav button.on svg{animation:boing .45s}.quick button:hover,.tiles button:hover{animation:wig .4s}@keyframes wig{33%{transform:rotate(-3deg)}66%{transform:rotate(3deg)}}
+.tiles button{border:2px dashed #16a34a55}.cartbar{animation:nudge 2.5s ease-in-out infinite}@keyframes nudge{50%{box-shadow:0 8px 34px #16a34aaa}}
+@media print{body{background-image:none!important}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}`;
+document.head.appendChild(st);
 }
 await initDB();
 addEventListener('online',()=>{foot();sync(firebaseConfig.apiKey?'Connecting…':'Demo — saved on this phone')});addEventListener('offline',()=>sync('Offline — saved on this phone for now'));
