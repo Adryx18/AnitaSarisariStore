@@ -10,10 +10,10 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Anita Sari-Sari Store">
-<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%2315803D'/%3E%3Ctext x='50' y='66' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EA%3C/text%3E%3C/svg%3E">
-<script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+<link rel="apple-touch-icon" href="AnitaLogo.png">
+<script defer src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
-<script src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
+<script defer src="https://unpkg.com/lucide@0.462.0/dist/umd/lucide.min.js"></script>
 <style>
 :root{--pri:#15803D;--hov:#166534;--soft:#F0FDF4;--bg:#F4F8F5;--card:#fff;--bd:#E2E8F0;--tx:#0F172A;--tx2:#64748B;--ok:#10B981;--warn:#F59E0B;--bad:#EF4444}
 [data-theme=dark]{--pri:#22C55E;--hov:#16A34A;--soft:#12301F;--bg:#0B1410;--card:#121E17;--bd:#22392B;--tx:#F8FAFC;--tx2:#94A3B8}
@@ -79,8 +79,9 @@ label{font-size:12px;color:var(--tx2);font-weight:600}
 footer{margin:24px 0;padding:12px 14px;background:var(--card);border:1px solid var(--bd);border-radius:16px;display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;justify-content:space-between;font-size:12px;color:var(--tx2)}
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.dot.g{background:var(--ok)}.dot.y{background:var(--warn)}.dot.r{background:var(--bad)}
 header{position:sticky;top:0;z-index:15;background:var(--bg)}
-.hide{display:none!important}.ic.scan{display:none}
-@media(hover:none) and (pointer:coarse){.ic.scan{display:grid}}
+.hide{display:none!important}
+#fab{position:fixed;right:14px;bottom:calc(150px + env(safe-area-inset-bottom,0px));z-index:19;background:#FACC15;color:#14532D;border:0;border-radius:30px;padding:14px 18px;font-weight:800;box-shadow:0 6px 18px #0005}
+.brand{height:44px;width:44px;object-fit:contain}#splash .slogo{display:block;width:min(45vw,180px);margin:0 auto 12px}
 .card{transition:transform .15s,box-shadow .15s;cursor:pointer}.card:active{transform:scale(.98)}.ph img{transition:transform .25s}
 @media(hover:hover){.card:hover{transform:scale(1.04);box-shadow:0 12px 28px #0f172a26;z-index:3}.card:hover .ph img{transform:scale(1.1)}}
 .pdimg{aspect-ratio:4/3;font-size:110px;border-radius:18px}.pdimg img{object-fit:contain}
@@ -105,7 +106,7 @@ details>summary{cursor:pointer;min-height:32px}
 </style>
 </head>
 <body>
-<div id="splash" role="img" aria-label="Anita Sari-Sari Store"><div class="logo"><span class="l1">Anita</span><span class="l2">Sari-Sari Store</span><i></i></div></div>
+<div id="splash" role="img" aria-label="Anita Sari-Sari Store"><div class="logo"><img class="slogo" src="AnitaLogo.png" alt="" onerror="this.remove()"><span class="l1">Anita</span><span class="l2">Sari-Sari Store</span><i></i></div></div>
 <style>
 #splash{position:fixed;inset:0;z-index:999;background:radial-gradient(circle,#16A34A,#14532D);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .6s}
 #splash .logo{font-family:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;line-height:1.05}
@@ -117,11 +118,17 @@ details>summary{cursor:pointer;min-height:32px}
 header #sname{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;letter-spacing:.02em}
 @media(prefers-reduced-motion:reduce){#splash *{animation:none!important}}
 </style>
+<script>
+function appProblem(t){var b=document.getElementById('problem');if(!b){b=document.createElement('div');b.id='problem';b.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:9999;background:#FEF3C7;color:#78350F;padding:12px;border-radius:12px;font:13px system-ui';(document.body||document.documentElement).appendChild(b)}b.textContent=t+' (tap to reload)';b.onclick=function(){location.reload()}}
+addEventListener('error',function(e){if(e.message)appProblem('Error: '+e.message+' at line '+e.lineno)});
+addEventListener('unhandledrejection',function(e){appProblem('Error: '+(e.reason&&e.reason.message||e.reason))});
+setTimeout(function(){var m=document.getElementById('main');if(m&&!m.children.length)appProblem('Still loading. Check your internet connection')},12000);
+</script>
 <script>setTimeout(function(){var e=document.getElementById('splash');e.style.opacity=0;e.style.pointerEvents='none';setTimeout(function(){e.remove()},650)},2200)</script>
 <div class="wrap">
  <div id="banner"></div>
  <header>
-  <div><b id="sname">Anita Sari-Sari Store</b></div>
+  <div style="display:flex;gap:8px;align-items:center"><img class="brand" src="AnitaLogo.png" alt="" onerror="this.remove()"><b id="sname">Anita Sari-Sari Store</b></div>
   <div style="display:flex;gap:8px;align-items:center">
    <button class="sync" id="sync" onclick="cloudForm()" style="min-height:30px;border:0" aria-label="Cloud sync settings">Starting…</button>
    <button class="ic" onclick="go('help')" aria-label="Help"><i data-lucide="circle-help"></i></button><button class="ic" onclick="toggleTheme()" aria-label="Dark mode"><i data-lucide="moon"></i></button>
@@ -134,6 +141,7 @@ header #sname{font-family:'Lilita One',system-ui,sans-serif;font-weight:400;lett
 </div>
 <div class="cartbar" id="cartbar" style="display:none" onclick="openCart()"><span>View your cart <i id="cbn">0x</i></span><b id="cbt"></b></div>
 <nav id="nav"></nav>
+<button id="fab" onclick="scanOpen()" aria-label="Scan barcode">📷 Scan</button>
 <div id="modal"></div>
 
 <script type="module">
@@ -150,6 +158,7 @@ let firebaseConfig = {
 try{const sv=JSON.parse(localStorage.fbcfg||'null');if(sv&&sv.apiKey)firebaseConfig=sv}catch(e){}
 
 const $=s=>document.querySelector(s);
+if(!window.lucide)window.lucide={createIcons(){}};
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const COLS=['products','transactions','stockLogs','customers','expenses','shiftReports','settings'];
 const S={};COLS.forEach(c=>S[c]=[]);
@@ -185,7 +194,7 @@ async function initDB(){
    const u='https://www.gstatic.com/firebasejs/10.12.2/';
    const A=await import(u+'firebase-app.js'),F=await import(u+'firebase-firestore.js');
    const app=A.initializeApp(firebaseConfig);
-   const Au=await import(u+'firebase-auth.js'),au=Au.getAuth(app);await au.authStateReady();
+   const Au=await import(u+'firebase-auth.js'),au=Au.getAuth(app);await Promise.race([au.authStateReady(),new Promise(r=>setTimeout(r,5000))]);
    const sess=au.currentUser;
    if(sess)window.GA={email:sess.email,token:()=>sess.getIdToken(),out:()=>Au.signOut(au).then(()=>location.reload())};
    window.signIn=()=>Au.signInWithPopup(au,new Au.GoogleAuthProvider()).then(()=>location.reload()).catch(e=>toast('Sign-in failed: '+e.code));
@@ -282,7 +291,7 @@ function qty(id,d,set){
  const p=S.products.find(x=>x.id===id);if(d>0&&expired(p))return toast('This item is expired. Please do not sell it.');let n=set!==undefined?(Math.floor(set)>=1?Math.floor(set):(C[id]||1)):(C[id]||0)+d;
  if(n>p.stock){toast(`Only ${p.stock} ${p.unit||'pc'} of ${p.name} left.`);n=p.stock}
  n<=0?delete C[id]:C[id]=n;
- PD?pd(PD):$('#modal').innerHTML?openCart():render();
+ $('#reader')?render():PD?pd(PD):$('#modal').innerHTML?openCart():render();
 }
 
 /* ---------------- CART + CHECKOUT ---------------- */
@@ -354,15 +363,37 @@ function pd(id){const p=S.products.find(x=>x.id===id);if(!p)return;PD=id;const n
  <button class="btn" style="width:100%;min-height:52px" onclick="closeM()">${n?`Done · ${n} in cart`:'Close'}</button>`)}
 
 /* ---------------- CAMERA SCANNER ---------------- */
+const normCode=c=>String(c??'').replace(/\s/g,'').replace(/^0+/,'');
+const findCode=c=>{const n=normCode(c);if(!n)return;return S.products.find(p=>String(p.sku).trim()===String(c).trim())||S.products.find(p=>normCode(p.sku)===n)};
+let AC;
+function unlockSound(){try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();if(AC.state!=='running')AC.resume()}catch(e){}}
+addEventListener('pointerdown',unlockSound);
+function beep(ok=true){unlockSound();try{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime,len=ok?.15:.4;o.type='square';o.frequency.value=ok?1800:220;g.gain.setValueAtTime(.25,t);g.gain.exponentialRampToValueAtTime(.001,t+len);o.connect(g);g.connect(AC.destination);o.start(t);o.stop(t+len)}catch(e){}navigator.vibrate?.(ok?80:[120,60,120])}
+function scanPop(h,ok){let el=$('#scanpop');if(!el){el=document.createElement('div');el.id='scanpop';document.body.appendChild(el)}
+ el.style.cssText=`position:fixed;left:50%;top:16px;transform:translateX(-50%);width:min(92vw,360px);z-index:120;display:flex;gap:14px;align-items:center;padding:14px;border-radius:18px;background:var(--bg);color:var(--tx);border:3px solid ${ok?'#16a34a':'#dc2626'};box-shadow:0 12px 32px rgba(0,0,0,.35);pointer-events:none`;
+ el.innerHTML=h;clearTimeout(el._h);el._h=setTimeout(()=>el.remove(),2800)}
+function addByCode(code){const p=findCode(code);
+ if(!p){beep(false);scanPop(`<div><b>Not in your product list</b><br>Barcode ${esc(code)}</div>`,false);return}
+ const before=C[p.id]||0;qty(p.id,1);const n=C[p.id]||0;
+ if(n<=before){beep(false);scanPop(`<div><b>${esc(p.name)}</b><br>Not added: ${expired(p)?'expired':'no more stock'}</div>`,false);return}
+ beep(true);
+ const pic=p.img?`<img src="${p.img}" alt="" style="width:100%;height:100%;object-fit:cover">`:(p.emo||'📦');
+ scanPop(`<div style="width:88px;height:88px;flex:none;border-radius:12px;overflow:hidden;display:grid;place-items:center;font-size:48px">${pic}</div><div><b>${esc(p.name)}</b><div style="font-size:26px;font-weight:800">${fmt(p.price)}</div><small>Added to cart (${n} in cart)</small></div>`,true)}
+function startCam(onCode){
+ if(!window.Html5Qrcode)return toast('Scanner could not load. Type the number instead.');
+ const F=window.Html5QrcodeSupportedFormats;
+ const cam=new Html5Qrcode('reader',{verbose:false,formatsToSupport:[F.EAN_13,F.EAN_8,F.UPC_A,F.UPC_E,F.CODE_128,F.CODE_39,F.ITF,F.QR_CODE],experimentalFeatures:{useBarCodeDetectorIfSupported:true}});SC=cam;
+ cam.start({facingMode:'environment'},{fps:25,qrbox:(w,h)=>({width:Math.floor(w*.9),height:Math.floor(Math.min(h*.6,w*.55))}),videoConstraints:{facingMode:'environment',width:{ideal:1280},height:{ideal:720},advanced:[{focusMode:'continuous'}]}},onCode,()=>{}).then(()=>{
+  if(SC!==cam)return cam.stop().then(()=>cam.clear());
+  try{const t=cam.getRunningTrackCameraCapabilities().torchFeature(),r=$('#reader');if(t.isSupported()){const b=document.createElement('button');b.className='btn g';b.textContent='🔦 Flashlight';b.style.cssText='width:100%;margin-top:8px';let on=false;b.onclick=()=>t.apply(on=!on);r.after(b)}}catch(e){}
+ }).catch(()=>toast('Camera not available. Allow camera access or type the number.'))}
 function scanOpen(){
- modal(`<div style="display:flex;justify-content:space-between"><b class="big">Scan barcode</b><button onclick="closeM()">✕</button></div><div id="reader" style="margin-top:10px;border-radius:16px;overflow:hidden"></div><p style="color:var(--tx2);font-size:13px;margin-top:8px">Point the rear camera at the product barcode.</p>`);
- if(!window.Html5Qrcode)return toast('Scanner could not load. Check your internet.');
- SC=new Html5Qrcode('reader');
- SC.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},code=>{
-  const p=S.products.find(x=>String(x.sku)===code);closeM();
-  if(p){qty(p.id,1);toast(p.name+' added to cart')}else{Q=code;vHome();toast('No product with barcode '+code)}},()=>{}
- ).catch(()=>toast('Camera blocked. Allow camera access in your browser settings.'))}
-function stopScan(){if(SC){const c=SC;SC=null;c.stop().then(()=>c.clear()).catch(()=>{})}}
+ stopScan();unlockSound();
+ modal(`<div style="display:flex;justify-content:space-between"><b class="big">Scan barcode</b><button onclick="closeM()">✕</button></div><div id="reader" style="margin-top:10px;border-radius:16px;overflow:hidden"></div><p style="color:var(--tx2);font-size:13px;margin:8px 0">Keep scanning one item after another. To add the same item again, move it away first. Tap ✕ when done.</p><input id="sc" inputmode="numeric" placeholder="Or type the barcode number"><button class="btn" id="scgo" style="width:100%;margin-top:8px">Add to cart</button>`);
+ const f=$('#sc'),go=()=>{const c=f.value.trim();if(c){addByCode(c);f.value=''}};$('#scgo').onclick=go;f.onkeydown=e=>{if(e.key==='Enter')go()};
+ let last='',seen=0;
+ startCam(code=>{const t=Date.now(),same=code===last&&t-seen<1000;last=code;seen=t;if(!same)addByCode(code)})}
+function stopScan(){if(SC){const c=SC;SC=null;try{c.stop().then(()=>c.clear()).catch(()=>{})}catch(e){}}}
 
 /* ---------------- CLOUD SYNC SETTINGS ---------------- */
 function cloudForm(){
@@ -634,10 +665,10 @@ Object.assign(window,{ask,askOk,askDelProd,askDelExp,vReport,setPaper,printRpt,r
 const ST={Q:[()=>Q,v=>Q=v],CAT:[()=>CAT,v=>CAT=v],FLT:[()=>FLT,v=>FLT=v],SORT:[()=>SORT,v=>SORT=v],D:[()=>D],PM:[()=>PM],RP:[()=>RP,v=>RP=v],RQ:[()=>RQ,v=>RQ=v],RF:[()=>RF,v=>RF=v],RT:[()=>RT,v=>RT=v],PG:[()=>PG,v=>PG=v],DB:[()=>DB]};
 for(const k in ST)Object.defineProperty(window,k,{get:ST[k][0],set:ST[k][1],configurable:true});
 let BUF='',BT=0;
-addEventListener('keydown',e=>{const t=Date.now();if(t-BT>60)BUF='';BT=t;
+addEventListener('keydown',e=>{const t=Date.now();if(t-BT>80)BUF='';BT=t;
  if($('#modal').innerHTML||V!=='home'){BUF='';return}
- if(e.key==='Enter'&&BUF.length>=4){const code=BUF;BUF='';const p=S.products.find(x=>String(x.sku)===code);
-  if(p){e.preventDefault();const q=$('#q');if(q&&q.value===code){q.value='';Q=''}qty(p.id,1);toast(p.name+' added')}else toast('No product with barcode '+code);return}
+ if(e.key==='Enter'){const q=$('#q'),typed=q&&e.target===q?q.value.trim():'';const code=BUF.length>=4?BUF:findCode(typed)?typed:'';BUF='';
+  if(code){e.preventDefault();if(q&&q.value.trim()===code){q.value='';Q='';grid()}addByCode(code)}return}
  if(e.key.length===1)BUF+=e.key});
 applyRW();
 /* ===== UPGRADE: paste this whole file just ABOVE the line  await initDB();  ===== */
@@ -833,17 +864,28 @@ const cloud1=cloudForm;cloudForm=window.cloudForm=()=>{cloud1();const t=$('#cfgt
 cloudOff=window.cloudOff=()=>ask('Go back to the default settings?','The edited settings on this device will be removed.','Yes, use default',()=>{localStorage.removeItem('fbcfg');location.reload()});
 
 /* ---------- add a product by scanning its barcode ---------- */
-const openScanned=code=>{code=String(code).trim();if(!code)return;const p=S.products.find(x=>String(x.sku)===code);closeM();
+const openScanned=code=>{code=String(code).trim();if(!code)return;const p=findCode(code);beep(true);closeM();
  if(p){prodForm(p.id);return toast('Already in your list. You can edit it here.')}
  prodForm();const f=$('#pk');if(f){f.value=code;toast('Barcode '+code+' added. Fill in the details.')}};
 window.scanAdd=()=>{modal(head('Scan to add product')+`<div id="reader" style="margin-top:10px;border-radius:16px;overflow:hidden"></div><p style="margin:8px 0">Point the rear camera at the barcode, or type the number.</p><input id="bc" inputmode="numeric" placeholder="Barcode number"><button class="btn" id="bcgo" style="width:100%;margin-top:8px">Continue</button>`);
  const bc=$('#bc');$('#bcgo').onclick=()=>openScanned(bc.value);bc.onkeydown=e=>{if(e.key==='Enter')openScanned(bc.value)};
- if(!window.Html5Qrcode)return toast('Camera scanner could not load. Type the number instead.');
- let done=false;SC=new Html5Qrcode('reader');
- SC.start({facingMode:'environment'},{fps:10,qrbox:{width:250,height:140}},code=>{if(done)return;done=true;openScanned(code)},()=>{}).catch(()=>toast('Camera not available. Type the number instead.'))};
+ let done=false;startCam(code=>{if(done)return;done=true;openScanned(code)})};
 const manage0=vManage;vManage=window.vManage=()=>{manage0();const add=$('#main [onclick="prodForm()"]');if(!add)return;
  const w=document.createElement('div');w.style.cssText='display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end';add.before(w);
  w.innerHTML='<button class="btn g" onclick="scanAdd()"><i data-lucide="scan-line"></i>Scan barcode</button>';w.append(add)};
+/* ---------- detailed guide ---------- */
+{const h0=vHelp;vHelp=window.vHelp=()=>{h0();$('#main').insertAdjacentHTML('beforeend','<h3 style="margin:14px 0 8px">Step-by-step guide</h3>'+[
+['Start of the day',['Open the app and wait for the top label to say Saved to cloud.','Turn up the volume so you can hear the beep.','Check for low-stock and expiring items.']],
+['Scan and sell',['Tap the yellow Scan button, then allow the camera.','Hold the barcode flat, about 10 to 20 cm away, in good light.','A high beep and a picture with the price mean it is in the cart.','A low buzz means it was not added. Read the red message.','For the same item again, move it away for a second, then show it again.','If it will not read, use the Flashlight button or type the number.','Tap ✕ when finished, then open the cart.']],
+['Take payment',['Open the cart and check the items and quantities.','Choose Cash, GCash, Maya, Bank Transfer, Utang or Split.','For cash, enter the amount received and check the change.','For e-wallet or bank, confirm the money arrived before completing.','Tap Complete Sale.']],
+['Utang',['Choose Utang in the cart and select the customer.','The sale is added to their balance. A credit limit blocks the sale if exceeded.','Record their payment when they pay.']],
+['Hold an order',['Tap Hold order to serve the next customer.','Up to 3 orders can wait. Resume them with the pause button at the top.']],
+['Add or edit products',['Open Manage and enter the passcode.','Tap Scan barcode to add an item, then fill in name, price, stock and photo.','Each product needs its own barcode saved, or scanning cannot find it.']],
+['When something is wrong',['Camera will not open: allow camera access for the site and use the https link.','No beep: check volume and silent mode.','Sync blocked: publish the Firestore rules in Firebase Console.','Yellow box on screen: take a screenshot, then tap it to reload.','No internet: keep the app open. Sales upload when the connection returns.']],
+['End of the day',['Count the cash and compare it with the sales report.','Back up from Cloud settings.','Log out of editing.']]
+].map(([t,l])=>`<details class="panel"><summary><b>${t}</b></summary><ol style="padding-left:20px;line-height:1.8;font-size:14px">${l.map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join(''))};}
+/* reopen the camera after switching apps */
+document.addEventListener('visibilitychange',()=>{if($('#sc')){document.hidden?stopScan():scanOpen()}});
 await initDB();
 /* record every price change, and send large product batches in small parts */
 const stamp=o=>{const old=S.products.find(x=>x.id===o.id);return old&&+old.price!==+o.price?{...o,ph:[{from:+old.price,to:+o.price,ts:Date.now()},...(old.ph||[])].slice(0,10)}:o};
