@@ -229,7 +229,8 @@ async function initDB(){
 }
 
 /* ---------------- helpers ---------------- */
-const cart=()=>Object.entries(C).map(([id,q])=>({p:S.products.find(x=>x.id===id),q})).filter(x=>x.p);
+let XI=JSON.parse(localStorage.custom||'{}');
+const cart=()=>Object.entries(C).map(([id,q])=>({p:S.products.find(x=>x.id===id)||XI[id],q})).filter(x=>x.p);
 const sub=()=>cart().reduce((s,x)=>s+x.p.price*x.q,0);
 const disc=()=>Math.min(sub(),Math.max(0,D.t==='pct'?sub()*D.v/100:+D.v||0));
 const total=()=>Math.round((sub()-disc())*100)/100;
@@ -288,10 +289,10 @@ function grid(){
 }
 function pin(id){const p=S.products.find(x=>x.id===id);DB.save('products',{...p,pin:!p.pin})}
 function qty(id,d,set){
- const p=S.products.find(x=>x.id===id);if(d>0&&expired(p))return toast('This item is expired. Please do not sell it.');let n=set!==undefined?(Math.floor(set)>=1?Math.floor(set):(C[id]||1)):(C[id]||0)+d;
+ const p=S.products.find(x=>x.id===id)||XI[id];if(d>0&&expired(p))return toast('This item is expired. Please do not sell it.');let n=set!==undefined?(Math.floor(set)>=1?Math.floor(set):(C[id]||1)):(C[id]||0)+d;
  if(n>p.stock){toast(`Only ${p.stock} ${p.unit||'pc'} of ${p.name} left.`);n=p.stock}
  n<=0?delete C[id]:C[id]=n;
- $('#reader')?render():PD?pd(PD):$('#modal').innerHTML?openCart():render();
+ $('#reader')?(render(),scanTotal()):PD?pd(PD):$('#modal').innerHTML?openCart():render();
 }
 
 /* ---------------- CART + CHECKOUT ---------------- */
@@ -299,7 +300,7 @@ function openCart(){
  const L=cart();if(!L.length){closeM();return}
  const t=total(),m=PM.m;
  modal(`<div style="display:flex;justify-content:space-between"><b class="big">Your cart</b><button onclick="closeM()">✕</button></div>
- ${L.map(({p,q})=>`<div class="row"><div style="display:flex;gap:10px;align-items:center"><div class="ph" style="width:48px;font-size:24px">${img(p)}</div><div><b>${esc(p.name)}</b><small>${fmt(p.price)} · ${p.stock} → ${p.stock-q} left</small></div></div>
+ ${L.map(({p,q})=>`<div class="row"><div style="display:flex;gap:10px;align-items:center"><div class="ph" style="width:48px;font-size:24px">${img(p)}</div><div><b>${esc(p.name)}</b><small>${fmt(p.price)} · ${p.custom?'added item':`${p.stock} → ${p.stock-q} left`}</small></div></div>
   <div style="display:flex;align-items:center;gap:4px"><button onclick="qty('${p.id}',-1)">−</button><input type="number" value="${q}" min="1" style="width:56px;padding:6px;text-align:center" onchange="qty('${p.id}',0,+this.value)"><button onclick="qty('${p.id}',1)">+</button></div></div>`).join('')}
  <div class="f2"><div><label>Discount type</label><select onchange="D.t=this.value;openCart()"><option value="flat" ${D.t==='flat'?'selected':''}>Flat ₱</option><option value="pct" ${D.t==='pct'?'selected':''}>Percent %</option></select></div>
  <div><label>Discount</label><input type="number" min="0" value="${D.v||''}" onchange="D.v=+this.value;openCart()"></div></div>
@@ -319,7 +320,7 @@ function openCart(){
 }
 function hold(){if(H.length>=3)return toast('You already have 3 held orders. Resume or delete one first.');
  H.push({C:{...C},D:{...D}});localStorage.held=JSON.stringify(H);C={};D={t:'flat',v:0};closeM();render(true);toast('Order held. You can serve the next customer.')}
-function heldList(){modal(`<div style="display:flex;justify-content:space-between"><b class="big">Held orders</b><button onclick="closeM()">✕</button></div>${H.map((h,i)=>{const n=Object.values(h.C).reduce((a,b)=>a+b,0),t=Object.entries(h.C).reduce((a,[id,q])=>a+(S.products.find(p=>p.id===id)?.price||0)*q,0);return `<div class="row"><div><b>Order ${i+1}</b><small>${n} items · ${fmt(t)}</small></div><div style="display:flex;gap:6px"><button class="btn" onclick="resume(${i})">Resume</button><button class="btn g" onclick="dropHeld(${i})">Delete</button></div></div>`}).join('')||'<p style="color:var(--tx2)">No held orders.</p>'}`)}
+function heldList(){modal(`<div style="display:flex;justify-content:space-between"><b class="big">Held orders</b><button onclick="closeM()">✕</button></div>${H.map((h,i)=>{const n=Object.values(h.C).reduce((a,b)=>a+b,0),t=Object.entries(h.C).reduce((a,[id,q])=>a+((S.products.find(p=>p.id===id)||XI[id])?.price||0)*q,0);return `<div class="row"><div><b>Order ${i+1}</b><small>${n} items · ${fmt(t)}</small></div><div style="display:flex;gap:6px"><button class="btn" onclick="resume(${i})">Resume</button><button class="btn g" onclick="dropHeld(${i})">Delete</button></div></div>`}).join('')||'<p style="color:var(--tx2)">No held orders.</p>'}`)}
 function resume(i){if(Object.keys(C).length)return toast('Finish or hold the current cart first.');const h=H.splice(i,1)[0];localStorage.held=JSON.stringify(H);C=h.C;D=h.D;closeM();openCart()}
 function dropHeld(i){ask('Delete this held order?','The items will not be added to any sale.','Yes, delete it',()=>{H.splice(i,1);localStorage.held=JSON.stringify(H);render();heldList()})}
 function clearCart(){ask('Clear this cart?','Everything in the cart will be removed. Nothing is sold.','Yes, clear cart',()=>{C={};D={t:'flat',v:0};render()})}
@@ -342,7 +343,7 @@ async function complete(){
   cashAmt:m==='Cash'?t:m==='Split'?r:0,ewAmt:['GCash','Maya','Bank Transfer'].includes(m)?t:m==='Split'?t-r:0,credit:m==='Utang'?t:0,
   status:m==='Utang'?'Credit':'Completed',cust:cu?.id||'',custName:cu?.name||''};
  const ops=[{c:'transactions',o:tx}];
- L.forEach(({p,q})=>{ops.push({c:'products',id:p.id,inc:{stock:-q,sold:q},min:q});ops.push({c:'stockLogs',o:{id:`l${now}${p.id}`,pid:p.id,name:p.name,qty:-q,why:'Sold '+id,ts:now}})});
+ L.forEach(({p,q})=>{if(p.custom)return;ops.push({c:'products',id:p.id,inc:{stock:-q,sold:q},min:q});ops.push({c:'stockLogs',o:{id:`l${now}${p.id}`,pid:p.id,name:p.name,qty:-q,why:'Sold '+id,ts:now}})});
  if(cu)ops.push({c:'customers',id:cu.id,inc:{balance:t}});
  const dn=$('#done');if(dn)dn.disabled=true;
  try{await save(ops)}catch(e){if(dn)dn.disabled=false;return toast(errMsg(e))}
@@ -886,6 +887,32 @@ const manage0=vManage;vManage=window.vManage=()=>{manage0();const add=$('#main [
 ].map(([t,l])=>`<details class="panel"><summary><b>${t}</b></summary><ol style="padding-left:20px;line-height:1.8;font-size:14px">${l.map(x=>`<li>${x}</li>`).join('')}</ol></details>`).join(''))};}
 /* reopen the camera after switching apps */
 document.addEventListener('visibilitychange',()=>{if($('#sc')){document.hidden?stopScan():scanOpen()}});
+/* ---------- manage tools, history, checkout extras, back buttons ---------- */
+let MQ='',FROM=null;
+const modal1=modal;modal=h=>{if(!$('.sheet'))FROM=null;modal1(h);const n=$('.sheet');if(n)n.insertAdjacentHTML('afterbegin','<button class="pill" onclick="mback()" style="margin-bottom:8px">← Back</button>')};
+window.mback=()=>{const f=FROM;FROM=null;f==='scan'?scanOpen():closeM()};
+new MutationObserver(()=>{if(V!=='home'&&$('#main').children.length&&!$('#bk'))$('#main').insertAdjacentHTML('afterbegin','<button id="bk" class="pill" onclick="go(\'home\')" style="margin-bottom:8px">← Back</button>')}).observe($('#main'),{childList:true});
+window.otherItem=()=>{const f=$('#reader')?'scan':null;stopScan();modal('<b class="big">Add other item or service</b><div class="f"><input id="on" placeholder="Name (e.g. Printing, GCash fee)"><input id="op" type="number" inputmode="decimal" placeholder="Price"></div><button class="btn" id="oa" style="width:100%">Add to total</button>');FROM=f;
+ $('#oa').onclick=()=>{const name=$('#on').value.trim(),price=+$('#op').value;if(!name||!(price>0))return toast('Enter a name and a price.');const id='x'+Date.now();XI[id]={id,name,price,cost:0,stock:9999,custom:true,emo:'🧾'};localStorage.custom=JSON.stringify(XI);C[id]=1;FROM=null;render();openCart()}};
+window.checkout=()=>{if(!cart().length)return toast('The cart is empty.');stopScan();openCart();FROM='scan'};
+window.scanTotal=()=>{const b=$('#cko');if(b)b.textContent='Checkout · Total '+fmt(total())};
+const otherBtn='<button class="btn g" onclick="otherItem()" style="width:100%;margin-top:8px">+ Add other item / service</button>';
+const scan0=scanOpen;scanOpen=window.scanOpen=()=>{scan0();
+ $('#scgo').insertAdjacentHTML('afterend','<button class="btn" id="cko" onclick="checkout()" style="width:100%;margin-top:8px"></button>'+otherBtn+'<input id="ns" class="search" placeholder="Search items without barcode (e.g. egg)" style="width:100%;margin-top:12px"><div id="nl" style="max-height:220px;overflow:auto"></div>');
+ const list=()=>{const q=$('#ns').value.toLowerCase();$('#nl').innerHTML=S.products.filter(p=>!String(p.sku||'').trim()&&p.name.toLowerCase().includes(q)).map(p=>`<div class="row"><div><b>${esc(p.name)}</b><small>${fmt(p.price)} · ${p.stock} left</small></div><button class="pill" data-id="${p.id}">+ Add</button></div>`).join('')||'<p>No match.</p>'};
+ $('#ns').oninput=list;list();scanTotal();
+ $('#nl').onclick=e=>{const id=e.target.dataset.id;if(!id)return;const n=C[id]||0;qty(id,1);const ok=(C[id]||0)>n;beep(ok);if(ok)toast('Added to cart')}};
+const cart2=openCart;openCart=window.openCart=()=>{cart2();$('#done')?.insertAdjacentHTML('beforebegin',otherBtn);if(!cart().length)$('.sheet')?.insertAdjacentHTML('beforeend',otherBtn)};
+window.prodHist=id=>{const p=S.products.find(x=>x.id===id),L=S.stockLogs.filter(l=>l.pid===id).sort((a,b)=>b.ts-a.ts);
+ modal(`<b class="big">History: ${esc(p.name)}</b><p>Stock now: ${p.stock}</p>`+(L.map(l=>`<div class="row"><div><b>${esc(l.why)}</b><small>${new Date(l.ts).toLocaleString('en-PH',{dateStyle:'medium',timeStyle:'short'})}</small></div><b class="${l.qty>0?'ok':'out'}">${l.qty>0?'+':''}${l.qty}</b></div>`).join('')||'<p>No history yet.</p>'))};
+const manage1=vManage;vManage=window.vManage=()=>{manage1();const panel=$('#main .panel');if(!panel)return;
+ panel.querySelectorAll('.row').forEach(r=>{const b=r.querySelector('[onclick^="restockForm"]');if(!b)return;const id=b.getAttribute('onclick').split("'")[1];
+  b.insertAdjacentHTML('beforebegin',`<button class="pill" onclick="prodHist('${id}')">History</button>`);b.parentElement.style.flexWrap='wrap';
+  if(S.stockLogs.some(l=>l.pid===id&&l.qty>0&&/^Restock/.test(l.why)&&Date.now()-l.ts<7*864e5))r.querySelector('b').insertAdjacentHTML('afterend',' <span style="background:#16a34a;color:#fff;border-radius:8px;padding:2px 6px;font-size:11px">NEWLY RESTOCKED</span>')});
+ const nc=S.products.filter(p=>!(p.cost>0));
+ panel.insertAdjacentHTML('beforebegin',`<input id="mq" class="search" placeholder="Search products or barcode" style="width:100%;margin:8px 0"><details class="panel"><summary><b>No cost price yet (${nc.length})</b></summary>${nc.map(p=>`<div class="row"><b>${esc(p.name)}</b><button class="pill" onclick="prodForm('${p.id}')">Set cost</button></div>`).join('')||'<p>All products have a cost price.</p>'}</details>`);
+ const f=()=>{MQ=$('#mq').value;const q=MQ.toLowerCase();panel.querySelectorAll('.row').forEach(r=>{const id=r.querySelector('[onclick^="restockForm"]')?.getAttribute('onclick').split("'")[1],p=S.products.find(x=>x.id===id);r.style.display=!q||(p&&(p.name+' '+(p.sku||'')).toLowerCase().includes(q))?'':'none'})};
+ $('#mq').value=MQ;$('#mq').oninput=f;f()};
 await initDB();
 /* record every price change, and send large product batches in small parts */
 const stamp=o=>{const old=S.products.find(x=>x.id===o.id);return old&&+old.price!==+o.price?{...o,ph:[{from:+old.price,to:+o.price,ts:Date.now()},...(old.ph||[])].slice(0,10)}:o};
