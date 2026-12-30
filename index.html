@@ -141,7 +141,7 @@ setTimeout(function(){var m=document.getElementById('main');if(m&&!m.children.le
 </div>
 <div class="cartbar" id="cartbar" style="display:none" onclick="openCart()"><span>View your cart <i id="cbn">0x</i></span><b id="cbt"></b></div>
 <nav id="nav"></nav>
-<button id="fab" onclick="scanOpen()" aria-label="Scan barcode">📷 Scan</button>
+<button id="fab" onclick="scanOpen()" aria-label="Scan barcode"><i data-lucide="scan-line"></i> Scan</button>
 <div id="modal"></div>
 
 <script type="module">
@@ -806,7 +806,7 @@ const head=t=>`<div class="row"><b class="big">${t}</b><button onclick="closeM()
 const park=()=>{H.push({C:{...C},D:{...D},name:PM.note||'',at:Date.now()});localStorage.held=JSON.stringify(H);C={};D={t:'flat',v:0};Object.assign(PM,{rec:'',note:'',ref:'',cust:''})};
 window.buyNow=id=>{const p=S.products.find(x=>x.id===id);if(!p||p.stock<=0||expired(p))return toast('This item cannot be sold.');const had=cart().length;if(had)park();C={[id]:1};render(true);openCart();if(had)toast('The other order was moved to Held orders.')};
 hold=window.hold=()=>{if(!cart().length)return;park();closeM();render(true);toast('Order held. You can serve the next customer.')};
-resume=window.resume=i=>{const h=H.splice(i,1)[0];if(!h)return;if(cart().length)park();localStorage.held=JSON.stringify(H);C=h.C;D=h.D;PM.note=h.name||'';render(true);openCart()};
+resume=window.resume=i=>{const h=H.splice(i,1)[0];if(!h)return;if(cart().length)park();localStorage.held=JSON.stringify(H);C=h.C;D=h.D;PM.note=h.name||'';render(true);if($('#pos'))closeM();else openCart()};
 const cart0=openCart;openCart=window.openCart=()=>{cart0();const L=cart();if(!L.length)return;
  $('.sheet').firstElementChild.insertAdjacentHTML('afterend',`<p><b>${L.length}</b> product(s), <b>${L.reduce((a,x)=>a+x.q,0)}</b> item(s) selected.</p>`)};
 
@@ -852,7 +852,7 @@ const count=()=>{$('#hcnt').textContent=H.length;const n=$('#sname');if(/^anita'
 const render0=render;render=window.render=full=>{render0(full);count();lucide.createIcons()};
 hold=window.hold=()=>{if(!cart().length)return;modal(head('Hold this order')+`<label for="hn">Customer name</label><input id="hn" maxlength="40" placeholder="Example: Aling Nena" value="${esc(PM.note||'')}"><button class="btn" id="hgo" style="width:100%;margin-top:10px">Hold order</button>`);
  $('#hgo').onclick=()=>{PM.note=$('#hn').value.trim();park();closeM();render(true);toast('Order held.')}};
-heldList=window.heldList=()=>modal(head(`Held orders (${H.length})`)+(H.map((h,i)=>`<div class="panel"><b>${esc(h.name||'Customer '+(i+1))}</b><p>${Object.entries(h.C).map(([id,q])=>q+' × '+esc(S.products.find(x=>x.id===id)?.name||'Removed item')).join(', ')}</p><p>${h.at?'Held at '+new Date(h.at).toLocaleTimeString('en-PH',{timeStyle:'short'}):''}</p><button class="btn" onclick="resume(${i})">Resume</button> <button class="btn g" onclick="dropHeld(${i})">Delete</button></div>`).join('')||'<p>No held orders. Use Hold order in the cart to save one here.</p>'));
+heldList=window.heldList=()=>modal(head(`Held orders (${H.length})`)+(H.map((h,i)=>`<div class="panel"><b>${esc(h.name||'Customer '+(i+1))}</b><p>${Object.entries(h.C).map(([id,q])=>q+' × '+esc((S.products.find(x=>x.id===id)||XI[id])?.name||'Removed item')).join(', ')}</p><p>${h.at?'Held at '+new Date(h.at).toLocaleTimeString('en-PH',{timeStyle:'short'}):''}</p><button class="btn" onclick="resume(${i})">Resume</button> <button class="btn g" onclick="dropHeld(${i})">Delete</button></div>`).join('')||'<p>No held orders. Use Hold order in the cart to save one here.</p>'));
 const cart1=openCart;openCart=window.openCart=()=>{if(cart().length)return cart1();modal(head('Your cart')+'<p>Your cart is empty. Tap a product’s add button to start an order.</p>')};
 
 /* ---------- default cloud settings with an Edit button ---------- */
@@ -922,6 +922,127 @@ DB.commit=async ops=>{ops=ops.map(x=>x.c==='products'&&x.o?{...x,o:stamp(x.o)}:x
 
 addEventListener('online',()=>{foot();sync(firebaseConfig.apiKey?'Connecting…':'Demo — saved on this phone')});addEventListener('offline',()=>sync('Offline — saved on this phone for now'));
 foot();render(true);count();
+/* ===== CASHIER MODE, SETTINGS, SOUND, ICONS, PHONE SCANNER, IDLE RESET ===== */
+{
+const LS=localStorage,on=k=>LS[k]==='1';
+const css=document.createElement('style');css.textContent=`
+[data-lucide],svg.lucide{vertical-align:-.15em}.lucide{width:1.2em;height:1.2em}.star.on svg{fill:currentColor}
+body.noimg .ph img,body.noimg .ph svg,body.noimg .pdimg,body.noimg .row .ph,body.noimg #scanpop>div:first-child:not(:only-child){display:none!important}
+body.noimg .card .ph{aspect-ratio:auto;height:auto;min-height:0;background:none;font-size:0}body.noimg .card .price{position:static;font-size:15px}
+.rs-hide{display:none!important}
+#pos{position:fixed;inset:0;z-index:40;background:var(--bg);color:var(--tx);display:grid;grid-template:auto auto 1fr auto/1fr 190px;gap:8px;padding:8px}
+#pos header{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center;background:linear-gradient(100deg,#14532D,#16A34A);color:#fff;border-radius:14px;padding:8px 16px;margin:0}
+#pos .lg{display:flex;gap:10px;align-items:center;font:28px 'Lilita One','Arial Rounded MT Bold',sans-serif;color:#FACC15}#pos .lg span{color:#fff;font-size:18px}
+#pos .lg img{height:44px;animation:bob 3s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-4px) rotate(-3deg)}}
+.big2{grid-column:1/-1;display:grid;grid-template-columns:1fr 2fr;gap:8px}.big2 div{background:#06180D;border-radius:14px;padding:8px 18px;color:#fff;display:flex;justify-content:space-between;align-items:center}.big2 b{font-size:clamp(30px,5vw,58px);font-variant-numeric:tabular-nums;color:#FACC15}
+#pl{overflow:auto;background:var(--card);border:1px solid var(--bd);border-radius:14px}#pl table{width:100%;border-collapse:collapse}#pl th,#pl td{padding:9px 12px;text-align:left;border-bottom:1px solid var(--bd)}#pl th{position:sticky;top:0;background:var(--soft)}#pl tr.sel td{background:#15803D;color:#fff}
+#pos{grid-template-columns:1fr 250px}.sheet :focus{outline:3px solid #F59E0B}#pk{grid-row:3/5;grid-column:2;display:grid;grid-template-columns:1fr 1fr;gap:6px;grid-auto-rows:minmax(48px,1fr);overflow:auto}#pk button{background:var(--card);border:1px solid var(--bd);border-radius:12px;font-weight:700;color:var(--tx)}#pk kbd{display:block;font-size:11px;color:var(--pri)}
+#pe{position:relative}#pin2{width:100%;font-size:24px;padding:14px;border:3px solid var(--pri);border-radius:14px}#ps{position:absolute;bottom:100%;left:0;right:0;background:var(--card);box-shadow:0 -8px 24px #0004;border-radius:12px;overflow:hidden}#ps div{padding:10px 14px}#ps .sel{background:#15803D;color:#fff}
+@media print{#pos{display:none!important}}`;
+document.head.appendChild(css);
+
+/* emoji -> drawn icons (also covers emoji already saved on products) */
+const IC={'📷':'camera','🔦':'flashlight','⏸':'pause','★':'star','✕':'x','✓':'check','⬆':'upload','🗑':'trash-2','🍜':'soup','🥤':'cup-soda','🥔':'cookie','🍿':'popcorn','🍚':'wheat','🍦':'ice-cream-cone','🐟':'fish','🌭':'beef','🍞':'croissant','🧼':'sparkles','🧺':'washing-machine','🧊':'snowflake','🛒':'shopping-cart','🧾':'receipt','🎉':'party-popper','✅':'circle-check','⚠':'triangle-alert','📱':'smartphone','💰':'coins','💵':'banknote','🔒':'lock','🖨':'printer','📊':'chart-column','🔁':'repeat','🔍':'search'};
+const RE=/[\p{Extended_Pictographic}✓✕★]\uFE0F?\u200D?/gu,hit=/[\p{Extended_Pictographic}✓✕★]/u;
+const icons=root=>{const w=document.createTreeWalker(root,4),L=[];while(w.nextNode()){const n=w.currentNode;if(hit.test(n.data)&&!/^(SCRIPT|STYLE|TEXTAREA)$/.test(n.parentNode.nodeName))L.push(n)}
+ L.forEach(n=>{if(n.parentNode.nodeName==='OPTION'){n.data=n.data.replace(RE,'');return}const f=document.createDocumentFragment();let i=0;for(const m of n.data.matchAll(RE)){f.append(n.data.slice(i,m.index));const e=document.createElement('i');e.dataset.lucide=IC[m[0].replace(/[\uFE0F\u200D]/g,'')]||'package';f.append(e);i=m.index+m[0].length}f.append(n.data.slice(i));n.replaceWith(f)});if(L.length)lucide.createIcons()};
+
+/* restock visibility */
+const restock=()=>{if(!on('norestock'))return;document.querySelectorAll('[onclick*="restock" i],.strip>div,.pill,.panel,details,span').forEach(e=>{const own=e.matches('.panel,details')?(e.querySelector('b,summary')?.textContent||''):e.textContent;if(/restock|low stock/i.test(own+(e.getAttribute('onclick')||'')))e.classList.add('rs-hide')})};
+let queued;new MutationObserver(()=>{if(queued)return;queued=requestAnimationFrame(()=>{queued=0;icons(document.body);restock()})}).observe(document.body,{childList:true,subtree:true});
+
+/* louder scanner beep */
+const vol=()=>+(LS.vol??100)/100;
+beep=(ok=true)=>{navigator.vibrate?.(ok?80:[120,60,120]);if(on('mute'))return;unlockSound();try{const c=AC.createDynamicsCompressor(),m=AC.createGain();m.gain.value=vol();c.connect(m);m.connect(AC.destination);
+ (ok?[[0,2700,.2]]:[[0,300,.25],[.32,300,.25]]).forEach(([d,f,len])=>[f,f*1.005].forEach(hz=>{const o=AC.createOscillator(),g=AC.createGain(),t=AC.currentTime+d;o.type='square';o.frequency.value=hz;g.gain.setValueAtTime(.8,t);g.gain.setValueAtTime(.8,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len);o.connect(g);g.connect(c);o.start(t);o.stop(t+len)}))}catch(e){}};
+
+const flags=()=>{document.body.classList.toggle('noimg',on('noimg'))};
+window.setFlag=(k,v)=>{LS[k]=v?'1':'';flags();document.querySelectorAll('.rs-hide').forEach(e=>e.classList.remove('rs-hide'));render(true);restock()};
+window.setVol=v=>{LS.vol=v};window.testBeep=()=>beep(true);
+window.settings=()=>{const row=(k,t)=>`<label class="row"><span>${t}</span><input type="checkbox" style="width:22px;height:22px" ${on(k)?'checked':''} onchange="setFlag('${k}',this.checked)"></label>`;
+ modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button><button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
+
+/* cashier screen */
+let station=LS.station||(LS.station=String(1000+Math.floor(Math.random()*9000)));
+let P=null,sel=0,hi=0,sig='',act=Date.now();
+const $p=s=>P.querySelector(s),open=()=>!!$('#modal').innerHTML;
+const matches=()=>{const q=$p('#pin2').value.replace(/^\d+\*/,'').trim().toLowerCase();return q?S.products.filter(p=>(p.name+' '+(p.sku||'')).toLowerCase().includes(q)).slice(0,6):[]};
+const sugg=()=>{$p('#ps').innerHTML=matches().map((p,i)=>`<div class="${i===hi?'sel':''}">${esc(p.name)} <b style="float:right">${fmt(p.price)}</b></div>`).join('')};
+const paint=()=>{if(!P)return;const L=cart();sel=Math.max(0,Math.min(sel,L.length-1));const k=JSON.stringify([C,D,sel]);if(k===sig)return;sig=k;
+ $p('#pq').textContent=L.reduce((a,x)=>a+x.q,0);$p('#pt').textContent=fmt(total());
+ $p('#pl').innerHTML=`<table><tr><th>#</th><th>Code</th><th>Description</th><th>Price</th><th>Qty</th><th>Amount</th></tr>${L.map(({p,q},i)=>`<tr class="${i===sel?'sel':''}"><td>${i+1}</td><td>${esc(p.sku||'-')}</td><td>${esc(p.name)}</td><td>${fmt(p.price)}</td><td>${q}</td><td>${fmt(p.price*q)}</td></tr>`).join('')}</table>`;
+ $p('.sel')?.scrollIntoView({block:'nearest'});
+ if(firebaseConfig.apiKey&&L.length>=0)DB.save('settings',{id:'pos-'+station,total:total(),ts:Date.now()})};
+const add=(p,n=1)=>{const b=C[p.id]||0;for(let i=0;i<n;i++)qty(p.id,1);const ok=(C[p.id]||0)>b;beep(ok);if(ok){sel=cart().findIndex(x=>x.p.id===p.id);act=Date.now()}paint()};
+const enter=()=>{const i=$p('#pin2'),m=i.value.trim().match(/^(?:(\d{1,3})\*)?(.*)$/),p=findCode(m[2])||matches()[hi];if(!m[2])return;if(!p){beep(false);toast('Not found. Press F9 to add it as a new item.');return}add(p,+m[1]||1);i.value='';hi=0;sugg()};
+
+const voidBox=()=>{const L=cart();if(!L.length)return;modal(`<b class="big">Void items</b><input id="vc" type="password" inputmode="numeric" maxlength="4" placeholder="Passcode, then Enter">`);
+ const i=$('#vc');setTimeout(()=>i.focus(),50);i.onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(await sha(i.value)!==(cfg().pass||await sha('0213'))){beep(false);i.value='';return toast('Wrong passcode.')}
+  modal(`<b class="big">Select items to void</b><p>Up/Down or Tab to move, Space to tick, Enter to void.</p>${L.map(({p,q},n)=>`<label class="row"><span>${esc(p.name)} × ${q}</span><input type="checkbox" class="vk" value="${p.id}" ${n===sel?'checked':''} style="width:24px;height:24px"></label>`).join('')}<button class="btn r" id="vgo" style="width:100%">Void selected</button>`);
+  const K=[...document.querySelectorAll('.vk')],go=()=>{K.filter(k=>k.checked).forEach(k=>delete C[k.value]);closeM();render();paint()};K[sel]?.focus();$('#vgo').onclick=go;
+  $('.sheet').onkeydown=e=>{const n=K.indexOf(document.activeElement);if(e.key==='Enter'&&n>=0){e.preventDefault();go()}if(/Arrow(Up|Down)/.test(e.key)){e.preventDefault();K[(n+(e.key==='ArrowUp'?-1:1)+K.length)%K.length].focus()}}}};
+
+const payBox=()=>{if(!cart().length)return toast('No items yet.');const t=total();modal(`<b class="big">Total ${fmt(t)}</b><input id="am" type="number" inputmode="decimal" placeholder="Amount received" style="font-size:28px;margin:10px 0"><div class="chg" id="cg">Type the amount, then Enter</div><button class="btn" id="ok1" style="width:100%">Confirm and complete (Enter)</button><button class="btn" id="ok2" style="width:100%;margin-top:8px">Complete and print (Ctrl+Enter)</button><button class="btn g" id="oth" style="width:100%;margin-top:8px">GCash, Maya, Utang or split</button>`);
+ const a=$('#am'),done=async print_=>{if(!(+a.value>=t))return beep(false);PM.m='Cash';PM.rec=a.value;await complete();if(print_)print();[...document.querySelectorAll('.sheet button')].pop()?.focus()};
+ setTimeout(()=>a.focus(),50);a.oninput=()=>{const d=+a.value-t;$('#cg').textContent=d<0?'Short by '+fmt(-d):'Change: '+fmt(d);$('#cg').className='chg '+(d<0?'bad':'ok')};
+ a.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();done(e.ctrlKey)}};$('#ok1').onclick=()=>done();$('#ok2').onclick=()=>done(true);$('#oth').onclick=()=>openCart()};
+
+const step=d=>{const x=cart()[sel];if(!x)return;if(d<0)return voidBox();qty(x.p.id,1);paint()};
+const full=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else(e.requestFullscreen||e.webkitRequestFullscreen)?.call(e)};
+const focus1=s=>setTimeout(()=>$(s)?.focus(),60);
+const disc_=()=>{modal(`<b class="big">Discount in pesos</b><input id="dv" type="number" min="0" value="${D.v||''}"><button class="btn" id="dgo" style="width:100%">Apply</button>`);$('#dgo').onclick=()=>{D={t:'flat',v:Math.max(0,+$('#dv').value||0)};closeM();paint()};focus1('#dv')};
+const names=()=>{try{return JSON.parse(LS.names||'[]')}catch(e){return[]}};
+window.setCashier=n=>{n=(n||'').trim();if(!n)return;LS.cashier=n;delete PM.by;LS.names=JSON.stringify([...new Set([n,...names()])].slice(0,6));closeM();const c=$('#who');if(c)c.textContent=n};
+const who=()=>{modal(`<b class="big">Who is the cashier?</b><input id="cn2" placeholder="Name"><button class="btn" id="cgo" style="width:100%">Use this name</button>${names().map(n=>`<button class="btn g nm" style="width:100%;margin-top:8px">${esc(n)}</button>`).join('')}`);$('#cgo').onclick=()=>setCashier($('#cn2').value);document.querySelectorAll('.nm').forEach(b=>b.onclick=()=>setCashier(b.textContent));focus1('#cn2')};
+const ACT=[['pay','Pay','Alt+P',payBox],['find','Search','Alt+S',()=>$p('#pin2').focus()],['void','Void','Alt+V',voidBox],['plus','Add qty','Alt+A',()=>step(1)],['hold','Reserve (hold)','Alt+H',()=>{if(cart().length)hold();else toast('No items to reserve.');paint()}],['held','Held orders','Alt+R',heldList],['other','Other item','Alt+N',()=>{otherItem();$('#oa').addEventListener('click',()=>{if($('#done')){closeM();paint()}});$('#on').onkeydown=$('#op').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#oa').click()}};focus1('#on')}],
+['load','Load','Alt+L',()=>svcForm('load')],['cin','Cash In','Alt+I',()=>svcForm('in')],['cout','Cash Out','Alt+O',()=>svcForm('out')],['disc','Discount','Alt+C',disc_],['who','Change cashier','Alt+U',who],['full','Full screen','Alt+M',full],['link','Scanner setup','Alt+B',()=>linkBox()],['set','Settings','Alt+G',()=>settings()],['exit','Exit','Alt+X',()=>{P.remove();P=null;if(document.fullscreenElement)document.exitFullscreen()}]];
+const keys=()=>{let k={};try{k=JSON.parse(LS.keys2||'{}')}catch(e){}return Object.fromEntries(ACT.map(a=>[a[0],k[a[0]]||a[2]]))};
+const combo=e=>(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.ctrlKey||e.altKey?e.code.replace(/^(Key|Digit)/,''):e.key);
+const bar=()=>{const k=keys();$p('#pk').innerHTML=ACT.map(a=>`<button data-a="${a[0]}"><kbd>${k[a[0]]}</kbd>${a[1]}</button>`).join('')};
+let rec=null;
+window.keyBox=focus=>{rec=null;const k=keys();modal(`<b class="big">Shortcuts</b><p>Select an action, then press Alt with a letter or number. Esc cancels.</p>${ACT.map(a=>`<button class="row kb" data-a="${a[0]}" style="width:100%"><span>${a[1]}</span><b>${k[a[0]]}</b></button>`).join('')}<button class="btn g" id="kr" style="width:100%">Reset to default</button>`);
+ $('#kr').onclick=()=>{LS.keys2='';if(P)bar();keyBox()};
+ document.querySelectorAll('.kb').forEach(b=>b.onclick=()=>{document.querySelectorAll('.kb').forEach(x=>x.lastChild.textContent=keys()[x.dataset.a]);rec=b.dataset.a;b.lastChild.textContent='Press the new keys'});
+ if(focus)setTimeout(()=>$(`.kb[data-a="${focus}"]`)?.focus(),150)};
+addEventListener('keydown',e=>{if(!rec)return;if(!$('.kb')){rec=null;return}if(e.key==='Tab')return;e.preventDefault();e.stopImmediatePropagation();if(/^(Control|Alt|AltGraph|Shift|Meta)$/.test(e.key)||e.repeat)return;
+ const id=rec,c=combo(e),n=keys();if(e.key==='Escape')return keyBox(id);if(!/^((Ctrl\+)?Alt\+\w+|Insert|Home|End|PageUp|PageDown|F\d+)$/.test(c))return toast('Hold Alt, then press a letter or number.');
+ const o=Object.keys(n).find(x=>n[x]===c);if(o)n[o]=n[id];n[id]=c;LS.keys2=JSON.stringify(n);if(P)bar();keyBox(id);toast(o&&o!==id?'Saved. The two shortcuts were swapped.':'Shortcut saved.')},true);
+addEventListener('keyup',e=>{if(e.key==='Alt'&&(P||rec))e.preventDefault()},true);
+window.linkBox=()=>{modal(`<b class="big">Barcode scanner setup</b><p>This PC or tablet code: <b class="big">${station}</b></p><div class="chg" id="lst">Checking phone…</div><button class="btn" id="lc" style="width:100%">Copy phone pairing link</button><button class="btn g" id="ln" style="width:100%;margin-top:8px">Make a new code</button><button class="btn g" id="lt" style="width:100%;margin-top:8px">Test sound</button><button class="btn g" style="width:100%;margin-top:8px" onclick="phoneScan()">Make THIS device the scanner</button>`);
+ $('#lc').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?scan='+station).then(()=>toast('Link copied. Open it on the phone.'));$('#ln').onclick=()=>{station=LS.station=String(1000+Math.floor(Math.random()*9000));if(P)$p('#stn').textContent=station;linkBox()};$('#lt').onclick=testBeep};
+const linked=()=>Date.now()-(S.settings.find(x=>x.id==='hb-'+station)?.ts||0)<25000;
+/* correct a wrong device clock using the web server's time */
+const now0=Date.now;fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const off=Date.parse(r.headers.get('date'))-now0();if(Math.abs(off)>30000)Date.now=()=>now0()+off}).catch(()=>{});
+window.cashierMode=()=>{if(innerWidth<768)return toast('Cashier mode is for PC and tablet. On a phone, use Settings, then scanner.');closeM();go('home');P=document.createElement('div');P.id='pos';sig='';
+ P.innerHTML=`<header><div class="lg"><img src="AnitaLogo.png" alt="" onerror="this.remove()">Anita <span>Sari-Sari Store</span></div><div>Cashier: <b id="who">${esc(cashier())}</b> | Scanner <b id="stn">${station}</b>: <b id="con"></b><br><b id="clk"></b></div></header><div class="big2"><div>Items<b id="pq"></b></div><div>Total<b id="pt"></b></div></div><div id="pl"></div><div id="pk"></div><div id="pe"><div id="ps"></div><input id="pin2" autocomplete="off" placeholder="Scan barcode or type product name (3*name for three)"></div>`;
+ document.body.appendChild(P);bar();full();$p('#pk').onclick=e=>{const b=e.target.closest('button');if(b)ACT.find(a=>a[0]===b.dataset.a)[3]()};$p('#pl').onclick=e=>{const r=e.target.closest('tr');if(r&&r.rowIndex){sel=r.rowIndex-1;paint()}};$p('#pin2').oninput=()=>{hi=0;sugg()};paint();$p('#pin2').focus()};
+addEventListener('keydown',e=>{act=Date.now();if(!P)return;if(open()){if(e.altKey&&!rec)e.preventDefault();if(e.key==='F2'&&!rec){e.preventDefault();e.stopImmediatePropagation()}return}
+ e.stopImmediatePropagation();const k=e.key,m=keys(),c=combo(e),f=ACT.find(a=>m[a[0]]===c),n=matches().length;
+ if(k==='Delete'){e.preventDefault();voidBox()}else if(e.key==='+'){e.preventDefault();step(1)}else if(f){e.preventDefault();f[3]()}else if(k==='Enter'){e.preventDefault();enter()}else if(k==='-'&&!$p('#pin2').value){e.preventDefault();voidBox()}
+ else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();const d=k==='ArrowUp'?-1:1;if(n){hi=(hi+d+n)%n;sugg()}else{sel+=d;paint()}}else if(k==='Escape'){$p('#pin2').value='';sugg()}else $p('#pin2').focus()},true);
+
+/* phone as scanner */
+window.phoneScan=code=>{if(!code){modal('<b class="big">Connect to the PC</b><input id="pc" inputmode="numeric" maxlength="4" placeholder="4-digit code shown on the PC"><button class="btn" id="pgo2" style="width:100%">Connect</button>');$('#pgo2').onclick=()=>{const v=$('#pc').value.trim();if(/^\d{4}$/.test(v))phoneScan(v);else toast('Type the 4 digits.')};return}if(!firebaseConfig.apiKey)return toast('Phone linking needs cloud sync.');LS.link=code;navigator.wakeLock?.request('screen').catch(()=>{});const beat=()=>DB.save('settings',{id:'hb-'+code,ts:Date.now()});beat();clearInterval(window.hbt);window.hbt=setInterval(()=>{if($('#ptot'))beat();else clearInterval(window.hbt)},10000);stopScan();unlockSound();
+ modal(`<b class="big">Scanner for PC ${esc(code)}</b><div id="reader"></div><div class="chg ok" id="last">Scan an item</div><div class="big" id="ptot"></div><input id="man" placeholder="Or type barcode, then Enter">`);
+ const send=c=>{const p=findCode(c);beep(!!p);if(!p)return toast('Not in your product list.');const id='scan-'+Date.now();DB.save('settings',{id,station:code,pid:p.id,ts:Date.now()});$('#last').textContent=`Sent: ${p.name} ${fmt(p.price)}`};
+ $('#man').onkeydown=e=>{if(e.key==='Enter'){send(e.target.value);e.target.value=''}};let last='',seen=0;startCam(c=>{const t=Date.now(),same=c===last&&t-seen<1500;last=c;seen=t;if(!same)send(c)})};
+
+/* receive scans, show total on phone, 5-minute reset */
+const used=new Set();
+setInterval(()=>{if(P){$p('#clk').textContent=new Date(Date.now()).toLocaleString('en-PH',{timeZone:'Asia/Manila',weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});$p('#con').textContent=linked()?'connected':'not connected';if(!open()&&document.activeElement===document.body)$p('#pin2').focus();if(!open())S.settings.filter(x=>x.station===station&&x.id.startsWith('scan-')&&!used.has(x.id)).forEach(x=>{used.add(x.id);const p=S.products.find(y=>y.id===x.pid);if(p&&Date.now()-x.ts<6e5)add(p);DB.del('settings',x.id)});paint()}
+ const l=$('#lst');if(l){l.textContent=linked()?'Phone connected and ready':'No phone connected yet';l.className='chg '+(linked()?'ok':'bad')}
+ const t=$('#ptot');if(t){const s=S.settings.find(x=>x.id==='pos-'+LS.link);if(s)t.textContent='PC total: '+fmt(s.total)}
+ if($('#ptot'))act=Date.now();
+ if(Date.now()-act>3e5&&Object.keys(C).length){C={};D={t:'flat',v:0};PM={m:'Cash',rec:'',ref:'',cust:'',note:''};closeM();render(true);paint();toast('No activity for 5 minutes. Unfinished order cleared.')}},500);
+['pointerdown','pointermove','touchstart','wheel','input'].forEach(ev=>addEventListener(ev,()=>act=Date.now(),{capture:true,passive:true}));
+
+$('header .ic').insertAdjacentHTML('beforebegin','<button class="ic" onclick="cashierMode()" aria-label="Cashier mode" title="Cashier mode"><i data-lucide="monitor"></i></button><button class="ic" onclick="settings()" aria-label="Settings" title="Settings"><i data-lucide="settings"></i></button>');
+addEventListener('keydown',e=>{if(!P||!open()||e.defaultPrevented||$('.vk'))return;const a=document.activeElement,L=[...document.querySelectorAll('.sheet input,.sheet select,.sheet button')];
+ if(/^Arrow(Up|Down)$/.test(e.key)&&a.tagName!=='SELECT'){e.preventDefault();L[(L.indexOf(a)+(e.key==='ArrowUp'?-1:1)+L.length)%L.length]?.focus()}else if(e.key==='Enter'&&a.tagName==='INPUT'){e.preventDefault();($('#done')||$('.sheet .btn:not(.g)'))?.click()}});
+new MutationObserver(()=>{if(P&&open())setTimeout(()=>{if(!$('#modal').contains(document.activeElement))$('.sheet input,.sheet .btn')?.focus()},100)}).observe($('#modal'),{childList:true});
+const q=new URLSearchParams(location.search).get('scan');if(q)setTimeout(()=>phoneScan(q),2500);
+flags();lucide.createIcons();icons(document.body);restock();
+}
 </script>
 </body>
 </html>
