@@ -963,7 +963,7 @@ const flags=()=>{document.body.classList.toggle('noimg',on('noimg'));document.bo
 window.setFlag=(k,v)=>{LS[k]=v?'1':'';flags();document.querySelectorAll('.rs-hide').forEach(e=>e.classList.remove('rs-hide'));render(true);restock()};
 window.setVol=v=>{LS.vol=v};window.testBeep=()=>beep(true);
 window.settings=()=>{const row=(k,t)=>`<label class="row"><span>${t}</span><input type="checkbox" style="width:22px;height:22px" ${on(k)?'checked':''} onchange="setFlag('${k}',this.checked)"></label>`;
- modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button>${sndUI('snd_beep','Scanner beep')}${sndUI('snd_done','Successful payment sound')}<button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
+ modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button><label>Headline text at the top</label><input value="${esc(LS.ticker||'')}" placeholder="Welcome to Anita Store!" onchange="setTicker(this.value)">${sndUI('snd_beep','Scanner beep')}${sndUI('snd_done','Successful payment sound')}<button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
 
 /* ===== V2: sounds, offline, on-screen pads, calculator ===== */
 css.textContent+=`
@@ -1043,6 +1043,27 @@ let letters=false;
 const sidePad=()=>{const box=$p('#np');box.innerHTML='';const keys_=letters?[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',' ','del','clr','ok']:['7','8','9','del','4','5','6','clr','1','2','3','*','0','00','.','/','+','-','=','ok'];
  const d=makePad(()=>$p('#pin2'),keys_);d.style.gridTemplateColumns='repeat(4,1fr)';if(letters)d.classList.add('abc');
  [...d.children].forEach(b=>{const k=b.dataset.k;b.textContent={'*':'×','/':'÷','-':'−',' ':'␣'}[k]||b.textContent;if(k==='=')b.onclick=e=>{e.stopPropagation();equals()}});box.appendChild(d);$p('#abc').textContent=letters?'123':'ABC'};
+/* ===== screensaver, animated logo, headline ticker ===== */
+css.textContent+=`
+#brand b,#brand{overflow:hidden}#brand b,#brand{animation:none}#brand b{animation:openclose 5s ease-in-out infinite}#brand::after{animation:line 5s ease-in-out infinite}
+@keyframes openclose{0%,100%{clip-path:inset(0 50% 0 50%);transform:scale(.8)}20%,80%{clip-path:inset(-10% -5%);transform:scale(1)}}@keyframes line{0%,100%{width:0}20%,80%{width:70%}}
+.tick{overflow:hidden;white-space:nowrap;background:#FACC15;color:#14532D;font-weight:800;font-size:17px;height:34px;line-height:34px}
+.tick span{display:inline-block;min-width:100%;animation:ltr 22s linear infinite}@keyframes ltr{from{transform:translateX(-100%)}to{transform:translateX(100vw)}}
+#pos{padding-top:34px}#pos .tick{position:absolute;top:0;left:0;right:0}
+#saver{position:fixed;inset:0;z-index:200;background:#000;overflow:hidden;cursor:none}
+#saver div{position:absolute;left:50%;top:50%;text-align:center;font-family:'Lilita One','Arial Rounded MT Bold',sans-serif;color:#fff;white-space:nowrap;animation:drift 40s ease-in-out infinite}
+#saver b{display:block;font-weight:400;font-size:19vw;line-height:1;color:#FACC15;text-shadow:0 .05em 0 #15803D;animation:openclose 5s ease-in-out infinite}#saver span{font-size:5vw}
+@keyframes drift{0%,100%{transform:translate(-62%,-75%)}25%{transform:translate(-38%,-30%)}50%{transform:translate(-60%,-28%)}75%{transform:translate(-40%,-72%)}}`;
+const HEAD='Welcome to Anita Sari-Sari Store!  •  Salamat po, come again!  •  Need load or GCash? Just ask!  •  Fresh snacks and cold drinks here  •  Please check your change before leaving';
+const ticker=()=>{const t=document.createElement('div');t.className='tick';t.innerHTML=`<span>${esc(LS.ticker||HEAD)}</span>`;return t};
+window.setTicker=v=>{LS.ticker=v.trim();document.querySelectorAll('.tick span').forEach(e=>e.textContent=LS.ticker||HEAD)};
+$('header').before(ticker());
+const sleep=()=>{if($('#saver'))return;const d=document.createElement('div');d.id='saver';d.innerHTML='<div><b>Anita</b><span>Sari-Sari Store</span></div>';d.onclick=wake;document.body.appendChild(d)};
+const wake=()=>{act=Date.now();$('#saver')?.remove()};
+let mx,my;addEventListener('mousemove',e=>{if(Math.abs(e.screenX-mx)+Math.abs(e.screenY-my)>4)wake();mx=e.screenX;my=e.screenY},true);
+/* a scanned barcode still goes through; action keys only wake the screen */
+addEventListener('keydown',e=>{if(!$('#saver'))return;const scan=e.key.length===1&&e.key!==' '&&!e.altKey&&!e.ctrlKey;wake();if(!scan){e.preventDefault();e.stopImmediatePropagation()}},true);
+setInterval(()=>{if(Date.now()-act<30000)$('#saver')?.remove();else if(!$('#ptot')&&!$('#reader'))sleep()},500);
 /* Esc: leaves full screen; to enter, press Esc then Enter (browsers do not let Esc enter by itself) */
 let arm=0;const isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
 addEventListener('keydown',e=>{if(!P||rec)return;if(e.key==='Escape'){if(open())return;if($p('#pin2').value){$p('#pin2').value='';sugg()}else if(isFull())full();else{arm=Date.now();toast('Press Enter for full screen.')}e.preventDefault();e.stopImmediatePropagation()}else if(e.key==='Enter'&&Date.now()-arm<4000){arm=0;e.preventDefault();e.stopImmediatePropagation();full()}},true);
@@ -1117,7 +1138,7 @@ const linked=()=>Date.now()-(S.settings.find(x=>x.id==='hb-'+station)?.ts||0)<25
 const now0=Date.now;fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const off=Date.parse(r.headers.get('date'))-now0();if(Math.abs(off)>30000)Date.now=()=>now0()+off}).catch(()=>{});
 window.cashierMode=()=>{if(innerWidth<768)return toast('Cashier mode is for PC and tablet. On a phone, use Settings, then scanner.');closeM();go('home');P=document.createElement('div');P.id='pos';sig='';
  P.innerHTML=`<div class="big2"><div>Items<b id="pq"></b></div><div>Total<b id="pt"></b></div></div><div id="pl"></div><div id="pe"><div id="ps"></div><div style="display:flex;gap:6px"><input id="pin2" autocomplete="off" ${touch?'inputmode="none"':''} placeholder="Barcode or product name"><button class="ic" id="abc" style="background:#15803D;width:64px">ABC</button></div></div><div id="pk"></div><div id="side"><div id="info">Cashier: <span id="who">${esc(cashier())}</span><br><span id="clk"></span><br>Scanner <span id="stn">${station}</span>: <span id="con"></span></div><div id="brand"><b>Anita</b>Sari-Sari Store</div><div id="np"></div><div id="more"></div></div>`;
- document.body.appendChild(P);letters=false;sidePad();$p('#abc').onclick=()=>{letters=!letters;sidePad()};$p('#pin2').onkeydown=e=>{if(e.key==='Enter'&&!e.isTrusted){e.stopPropagation();enter()}};bar();full();$p('#more').onclick=$p('#pk').onclick=e=>{const b=e.target.closest('button');if(b)ACT.find(a=>a[0]===b.dataset.a)[3]()};$p('#pl').onclick=e=>{const r=e.target.closest('tr');if(r&&r.rowIndex){sel=r.rowIndex-1;paint()}};$p('#pin2').oninput=()=>{hi=0;sugg()};paint();$p('#pin2').focus()};
+ document.body.appendChild(P);P.appendChild(ticker());letters=false;sidePad();$p('#abc').onclick=()=>{letters=!letters;sidePad()};$p('#pin2').onkeydown=e=>{if(e.key==='Enter'&&!e.isTrusted){e.stopPropagation();enter()}};bar();full();$p('#more').onclick=$p('#pk').onclick=e=>{const b=e.target.closest('button');if(b)ACT.find(a=>a[0]===b.dataset.a)[3]()};$p('#pl').onclick=e=>{const r=e.target.closest('tr');if(r&&r.rowIndex){sel=r.rowIndex-1;paint()}};$p('#pin2').oninput=()=>{hi=0;sugg()};paint();$p('#pin2').focus()};
 addEventListener('keydown',e=>{solo=e.key==='Shift'&&!e.repeat;act=Date.now();if(!P){if(!rec&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName)&&combo(e)===keys().open){e.preventDefault();cashierMode()}return}if(open()){if(e.altKey&&!rec)e.preventDefault();if(e.key==='F2'&&!rec){e.preventDefault();e.stopImmediatePropagation()}return}
  e.stopImmediatePropagation();const k=e.key,m=keys(),c=combo(e),f=c==='Shift'||(c.length===1&&$p('#pin2').value)?null:ACT.find(a=>m[a[0]]===c),n=matches().length;
  if(k==='Delete'&&!f){e.preventDefault();voidBox()}else if(k==='+'&&!f&&!$p('#pin2').value){e.preventDefault();step(1)}else if(c==='Alt+A'&&!f){e.preventDefault();qtyBox()}else if(f){e.preventDefault();f[3]()}else if(k==='Enter'){e.preventDefault();enter()}else if(k==='-'&&!$p('#pin2').value){e.preventDefault();voidBox()}
