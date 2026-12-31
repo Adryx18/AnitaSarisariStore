@@ -106,7 +106,7 @@ details>summary{cursor:pointer;min-height:32px}
 </style>
 </head>
 <body>
-<div id="splash" role="img" aria-label="Anita Sari-Sari Store"><div class="logo"><img class="slogo" src="AnitaLogo.png" alt="" onerror="this.remove()"><span class="l1">Anita</span><span class="l2">Sari-Sari Store</span><i></i></div></div>
+<div id="splash" role="img" aria-label="Anita Sari-Sari Store"><div class="logo"><span class="l1">Anita</span><span class="l2">Sari-Sari Store</span><i></i></div></div>
 <style>
 #splash{position:fixed;inset:0;z-index:999;background:radial-gradient(circle,#16A34A,#14532D);display:grid;place-items:center;text-align:center;padding:24px;transition:opacity .6s}
 #splash .logo{font-family:'Lilita One','Arial Rounded MT Bold',system-ui,sans-serif;line-height:1.05}
@@ -128,7 +128,7 @@ setTimeout(function(){var m=document.getElementById('main');if(m&&!m.children.le
 <div class="wrap">
  <div id="banner"></div>
  <header>
-  <div style="display:flex;gap:8px;align-items:center"><img class="brand" src="AnitaLogo.png" alt="" onerror="this.remove()"><b id="sname">Anita Sari-Sari Store</b></div>
+  <div style="display:flex;gap:8px;align-items:center"><b id="sname">Anita Sari-Sari Store</b></div>
   <div style="display:flex;gap:8px;align-items:center">
    <button class="sync" id="sync" onclick="cloudForm()" style="min-height:30px;border:0" aria-label="Cloud sync settings">Starting…</button>
    <button class="ic" onclick="go('help')" aria-label="Help"><i data-lucide="circle-help"></i></button><button class="ic" onclick="toggleTheme()" aria-label="Dark mode"><i data-lucide="moon"></i></button>
@@ -205,12 +205,13 @@ async function initDB(){
     sync(a.some(m=>m.hasPendingWrites)?(navigator.onLine?'Saving…':'Offline — saved on this phone for now'):!navigator.onLine?'Offline — saved on this phone for now':a.length<COLS.length||a.some(m=>m.fromCache)?'Connecting…':'Saved to cloud');
     if(!document.activeElement?.matches('#main input,#main select'))render(V==='home')},
     e=>{console.error(c,e);sync(e.code==='permission-denied'?'Sync blocked — check Firestore rules':'Sync error — '+e.code)}));
-   DB={save:(c,o)=>F.setDoc(F.doc(fs,c,o.id),o),del:(c,id)=>F.deleteDoc(F.doc(fs,c,id)),
+   const soon=c=>{c.catch(console.error);return navigator.onLine?Promise.race([c,new Promise(r=>setTimeout(r,2500))]):Promise.resolve()};
+   DB={save:(c,o)=>soon(F.setDoc(F.doc(fs,c,o.id),o)),del:(c,id)=>soon(F.deleteDoc(F.doc(fs,c,id))),
     commit:async ops=>{const ref=p=>F.doc(fs,p.c,p.id||p.o.id);
     const run=w=>ops.forEach(p=>p.del?w.delete(ref(p)):p.inc?w.update(ref(p),Object.fromEntries(Object.entries(p.inc).map(([k,v])=>[k,F.increment(v)]))):w.set(ref(p),p.o));
     const chk=ops.filter(p=>p.min);
     if(navigator.onLine&&chk.length)return F.runTransaction(fs,async t=>{for(const p of chk){const d=await t.get(ref(p));if((d.data()?.stock??0)<p.min)throw new Error('LOW:'+(d.data()?.name||''))}run(t)});
-    const b=F.writeBatch(fs);run(b);return b.commit()}};
+    const b=F.writeBatch(fs);run(b);return soon(b.commit())}};
    return;
   }catch(e){console.error(e);alert('Firebase failed to load. Running in demo mode.')}
  }
@@ -962,8 +963,73 @@ const flags=()=>{document.body.classList.toggle('noimg',on('noimg'));document.bo
 window.setFlag=(k,v)=>{LS[k]=v?'1':'';flags();document.querySelectorAll('.rs-hide').forEach(e=>e.classList.remove('rs-hide'));render(true);restock()};
 window.setVol=v=>{LS.vol=v};window.testBeep=()=>beep(true);
 window.settings=()=>{const row=(k,t)=>`<label class="row"><span>${t}</span><input type="checkbox" style="width:22px;height:22px" ${on(k)?'checked':''} onchange="setFlag('${k}',this.checked)"></label>`;
- modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button><button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
+ modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button><label>Beep sound file</label><input type="file" accept="audio/*" onchange="setSnd('snd_beep',this.files[0])"><label>Payment sound file</label><input type="file" accept="audio/*" onchange="setSnd('snd_done',this.files[0])"><button class="btn g" style="width:100%" onclick="doneSound()">Test payment sound</button><button class="btn g" style="width:100%;margin:8px 0" onclick="clearSnd()">Use default sounds</button><button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
 
+/* ===== V2: sounds, offline, on-screen pads, calculator ===== */
+css.textContent+=`
+#pos{grid-template:auto 1fr auto auto/minmax(0,1fr) clamp(250px,28vw,360px);gap:0;padding:0}
+#pos .big2{grid-column:1;grid-row:1;background:#15803D;padding:10px;grid-template-columns:1fr 1.35fr}
+#pl{grid-column:1;grid-row:2;border-radius:0}#pe{grid-column:1;grid-row:3;background:#C9D2DA;padding:8px}
+#pk{grid-column:1;grid-row:4;display:grid;grid-template-columns:repeat(6,1fr);grid-auto-rows:clamp(56px,10vh,82px);gap:6px;padding:8px;background:var(--soft)}
+#side{grid-column:2;grid-row:1/5;display:flex;flex-direction:column;background:var(--soft);overflow:auto}
+#info{background:var(--card);text-align:center;padding:6px;font-weight:700;font-size:13px}
+#brand{background:linear-gradient(135deg,#16A34A,#15803D);text-align:center;padding:8px;font-family:'Lilita One','Arial Rounded MT Bold',sans-serif;color:#fff}#brand b{display:block;font-size:44px;line-height:1;color:#FACC15;text-shadow:0 3px 0 #14532D;font-weight:400}#brand::after{content:'';display:block;height:4px;width:70%;margin:6px auto 0;background:#FACC15;border-radius:2px}
+.pad,#more{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px}#more{grid-template-columns:1fr 1fr}
+.pad button{min-height:clamp(42px,7vh,60px);font-size:22px;font-weight:800;border-radius:10px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+#pos #pk button,#more button{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;font-weight:700;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx);min-height:52px;touch-action:manipulation}#pos kbd{font-size:10px;opacity:.7;display:block}
+#pos #pk [data-a=other]{background:#F59E0B;color:#111}#pos #pk [data-a=pay]{background:#15803D;color:#fff}#pos #pk [data-a=void],#pos #pk [data-a=voidq],#pos #pk [data-a=minus]{color:#B91C1C}
+@media(pointer:fine){#pos kbd{opacity:1}}@media(max-width:900px){#pk{grid-template-columns:repeat(4,1fr)}}
+#yay{position:fixed;inset:0;z-index:99;display:grid;place-items:center;pointer-events:none}#yay div{background:#15803D;color:#fff;border-radius:50%;width:220px;height:220px;display:grid;place-items:center;font-size:30px;font-weight:800;animation:yay 1.4s forwards}@keyframes yay{0%{transform:scale(0)}25%{transform:scale(1.15)}40%,75%{transform:scale(1);opacity:1}100%{opacity:0}}`;
+
+const touch=matchMedia('(pointer:coarse)').matches;
+const play=k=>{if(!LS[k])return false;const a=new Audio(LS[k]);a.volume=vol();a.play().catch(()=>{});return true};
+const synth=beep;beep=(ok=true)=>{if(ok&&!on('mute')&&play('snd_beep'))return;synth(ok)};window.testBeep=()=>beep(true);
+window.doneSound=()=>{if(on('mute')||play('snd_done'))return;unlockSound();try{const n=AC.currentTime,g0=AC.createGain();g0.gain.value=vol();g0.connect(AC.destination);
+ const tone=(f,t,d,type,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n+t);g.gain.exponentialRampToValueAtTime(.001,n+t+d);o.connect(g);g.connect(g0);o.start(n+t);o.stop(n+t+d)};
+ for(let i=0;i<10;i++)tone(130+(i%2)*60,i*.05,.035,'sawtooth',.35);[1568,2093,2637].forEach(f=>tone(f,.55,.9,'triangle',.4))}catch(e){}};
+window.setSnd=(k,f)=>{if(!f)return;if(f.size>1e6)return toast('Choose a sound file under 1 MB.');const r=new FileReader();r.onload=()=>{try{LS[k]=r.result;toast('Sound saved.')}catch(e){toast('Not enough storage for that file.')}};r.readAsDataURL(f)};
+window.clearSnd=()=>{delete LS.snd_beep;delete LS.snd_done;toast('Default sounds restored.')};
+const c0=complete;complete=async(...a)=>{await c0(...a);if($('#rcpt')){doneSound();const y=document.createElement('div');y.id='yay';y.innerHTML='<div>✓ PAID</div>';document.body.appendChild(y);setTimeout(()=>y.remove(),1500)}};window.complete=complete;
+
+/* on-screen number pad */
+const press=(i,k)=>{if(!i)return;if(k==='ok'){i.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true,cancelable:true}));return}i.value=k==='clr'?'':k==='del'?i.value.slice(0,-1):i.value+k;i.dispatchEvent(new Event('input',{bubbles:true}))};
+const makePad=(target,keys_=['7','8','9','4','5','6','1','2','3','00','0','.','del','clr','ok'])=>{const d=document.createElement('div');d.className='pad';d.innerHTML=keys_.map(k=>`<button type="button" data-k="${k}">${{del:'⌫',clr:'C',ok:'Enter'}[k]||k}</button>`).join('');d.onpointerdown=e=>e.preventDefault();d.onclick=e=>{const b=e.target.closest('button');if(b)press(target(),b.dataset.k)};return d};
+if(touch)new MutationObserver(()=>{const sh=$('#modal .sheet');if(!sh||sh.querySelector('.pad'))return;const L=[...sh.querySelectorAll('input[type=number],input[type=password],input[inputmode=numeric],input[inputmode=decimal]')];if(!L.length)return;let cur=L[0];L.forEach(i=>{if(i.type==='number')i.type='text';i.inputMode='none';i.addEventListener('focus',()=>cur=i)});sh.appendChild(makePad(()=>cur))}).observe($('#modal'),{childList:true,subtree:true});
+
+/* calculator */
+const calc=()=>{modal(`<b class="big">Calculator</b><input id="cx" inputmode="none" style="font-size:34px;text-align:right" value="${esc($p('#pin2').value.replace(/[^\d.]/g,''))}"><div class="big" id="cr" style="text-align:right">0</div><button class="btn" id="cu" style="width:100%">Use result as item price</button>`);
+ const i=$('#cx'),val=()=>{const t=i.value.replace(/×|x/g,'*').replace(/÷/g,'/').match(/\d*\.?\d+|[-+*\/]/g)||[];const S_=[];let op='+';for(const k of t){if(/^[-+*\/]$/.test(k)){op=k;continue}const n=+k;if(op==='+')S_.push(n);else if(op==='-')S_.push(-n);else if(op==='*')S_.push(S_.pop()*n);else S_.push(S_.pop()/n)}return Math.round(S_.reduce((a,b)=>a+b,0)*100)/100||0};
+ i.oninput=()=>$('#cr').textContent=val();i.oninput();i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();i.value=String(val());i.oninput()}};
+ $('.sheet').appendChild(makePad(()=>i,['7','8','9','÷','4','5','6','×','1','2','3','-','0','.','del','+','clr','ok'])).style.gridTemplateColumns='repeat(4,1fr)';$('#cu').onclick=()=>{const v=val();if(!(v>0))return;addBox();setTimeout(()=>$('#op').value=v,30)};setTimeout(()=>i.focus(),50)};
+
+/* minus and void quantity (passcode protected) */
+const voidQty=one=>{const x=cart()[sel];if(!x)return toast('No items yet.');modal(`<b class="big">Void ${esc(x.p.name)} (now ${x.q})</b><input id="vc" type="password" inputmode="numeric" placeholder="Passcode">${one?'':'<input id="vn" type="number" inputmode="numeric" placeholder="How many to void">'}<button class="btn r" id="vg" style="width:100%">Void (Enter)</button>`);
+ const go=async()=>{if(await sha($('#vc').value)!==(cfg().pass||await sha('0213'))){$('#vc').value='';beep(false);return toast('Wrong passcode.')}const n=one?1:Math.floor(+$('#vn').value);if(!(n>=1))return $('#vn').focus();if(n>=x.q)delete C[x.p.id];else C[x.p.id]=x.q-n;closeM();render();paint()};
+ $('#vg').onclick=go;document.querySelectorAll('.sheet input').forEach(i=>i.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();go()}});setTimeout(()=>$('#vc').focus(),60)};
+const ICON={pay:'banknote',find:'search',void:'list-x',plus:'plus',minus:'minus',voidq:'trash-2',qtyn:'hash',hold:'pause',held:'clipboard-list',other:'package-plus',disc:'percent',calc:'calculator',load:'smartphone',cin:'arrow-down-to-line',cout:'arrow-up-from-line',who:'user-round',full:'maximize',link:'scan-barcode',set:'settings',exit:'log-out'};
+const ORDER=['other','plus','minus','qtyn','voidq','pay','find','void','hold','held','disc','calc'];
+
+/* offline: cache the app files */
+navigator.serviceWorker?.register('sw.js').catch(()=>{});
+addEventListener('offline',()=>toast('Offline. Sales are saved on this device and sync later.'));
+css.textContent+=`
+#pos{grid-template-columns:minmax(0,1fr) clamp(280px,32vw,440px)}#pos .big2{grid-template-columns:1fr 1.8fr}
+#pos .big2 b{font-size:clamp(46px,7.5vw,112px);line-height:1.1}#pos .big2 div{font-size:20px;min-height:clamp(90px,17vh,160px);flex-wrap:wrap}
+#info{font-size:15px;padding:8px}#clk b{display:block;font-size:clamp(28px,3.4vw,46px);line-height:1.15;font-variant-numeric:tabular-nums}#clk span{font-size:clamp(15px,1.5vw,20px)}
+#np{flex:1 0 auto;display:flex;min-height:250px}#np .pad{flex:1;grid-auto-rows:1fr}#np .pad button{min-height:40px}#np .abc{grid-template-columns:repeat(6,1fr)!important}#np .abc button{font-size:18px;padding:0}
+#more button{min-height:clamp(46px,7vh,70px)}#pk{grid-auto-rows:clamp(60px,11vh,96px)!important}#pos #pk button{font-size:15px}#pos .lucide{width:22px;height:22px}
+@media(max-height:760px){#brand{padding:2px}#brand b{font-size:30px}#np{min-height:220px}}
+@media(orientation:portrait){#pos{grid-template-columns:minmax(0,1fr) 40vw}#pk{grid-template-columns:repeat(3,1fr)!important}#pos .big2{grid-template-columns:1fr}#pos .big2 div{min-height:70px}}`;
+const expr=v=>/^\d*\.?\d+([-+*\/]\d*\.?\d+)+$/.test(v);
+const solve=v=>{const out=[];let op='+';for(const k of v.match(/\d*\.?\d+|[-+*\/]/g)){if('+-*/'.includes(k)){op=k;continue}const n=+k;out.push(op==='+'?n:op==='-'?-n:op==='*'?out.pop()*n:out.pop()/n)}return Math.round(out.reduce((a,b)=>a+b,0)*100)/100};
+const equals=()=>{const i=$p('#pin2');if(!expr(i.value))return;const r=solve(i.value);toast(i.value.replace(/\*/g,'×').replace(/\//g,'÷')+' = '+r);i.value=Number.isFinite(r)?String(r):'';sugg()};
+let letters=false;
+const sidePad=()=>{const box=$p('#np');box.innerHTML='';const keys_=letters?[...'ABCDEFGHIJKLMNOPQRSTUVWXYZ',' ','del','clr','ok']:['7','8','9','del','4','5','6','clr','1','2','3','*','0','00','.','/','+','-','=','ok'];
+ const d=makePad(()=>$p('#pin2'),keys_);d.style.gridTemplateColumns='repeat(4,1fr)';if(letters)d.classList.add('abc');
+ [...d.children].forEach(b=>{const k=b.dataset.k;b.textContent={'*':'×','/':'÷','-':'−',' ':'␣'}[k]||b.textContent;if(k==='=')b.onclick=e=>{e.stopPropagation();equals()}});box.appendChild(d);$p('#abc').textContent=letters?'123':'ABC'};
+/* Esc: leaves full screen; to enter, press Esc then Enter (browsers do not let Esc enter by itself) */
+let arm=0;const isFull=()=>document.fullscreenElement||document.webkitFullscreenElement;
+addEventListener('keydown',e=>{if(!P||rec)return;if(e.key==='Escape'){if(open())return;if($p('#pin2').value){$p('#pin2').value='';sugg()}else if(isFull())full();else{arm=Date.now();toast('Press Enter for full screen.')}e.preventDefault();e.stopImmediatePropagation()}else if(e.key==='Enter'&&Date.now()-arm<4000){arm=0;e.preventDefault();e.stopImmediatePropagation();full()}},true);
 /* cashier screen */
 let station=LS.station||(LS.station=String(1000+Math.floor(Math.random()*9000)));
 let P=null,sel=0,hi=0,sig='',act=Date.now();
@@ -976,7 +1042,7 @@ const paint=()=>{if(!P)return;const L=cart();sel=Math.max(0,Math.min(sel,L.lengt
  $p('.sel')?.scrollIntoView({block:'nearest'});
  if(firebaseConfig.apiKey&&L.length>=0)DB.save('settings',{id:'pos-'+station,total:total(),ts:Date.now()})};
 const add=(p,n=1)=>{const b=C[p.id]||0;for(let i=0;i<n;i++)qty(p.id,1);const ok=(C[p.id]||0)>b;beep(ok);if(ok){sel=cart().findIndex(x=>x.p.id===p.id);act=Date.now()}paint()};
-const enter=()=>{const i=$p('#pin2'),m=i.value.trim().match(/^(?:(\d{1,3})\*)?(.*)$/),p=findCode(m[2])||matches()[hi];if(!m[2]){payBox();return}if(!p){beep(false);if(/^\d{6,}$/.test(m[2])){i.value='';addBox(m[2])}else toast('Not found. Press '+keys().other+' to add it.');return}add(p,+m[1]||1);i.value='';hi=0;sugg()};
+const enter=()=>{const i=$p('#pin2'),m=i.value.trim().match(/^(?:(\d{1,3})\*)?(.*)$/),p=findCode(m[2])||matches()[hi];if(!m[2]){payBox();return}const v=i.value.trim(),q=v.match(/^\d{1,3}\*(.+)$/);if(expr(v)&&!(q&&findCode(q[1])))return equals();if(!p){beep(false);if(/^\d{6,}$/.test(m[2])){i.value='';addBox(m[2])}else toast('Not found. Press '+keys().other+' to add it.');return}add(p,+m[1]||1);i.value='';hi=0;sugg()};
 
 const voidBox=()=>{const L=cart();if(!L.length)return;modal(`<b class="big">Void items</b><input id="vc" type="password" inputmode="numeric" maxlength="4" placeholder="Passcode, then Enter">`);
  const i=$('#vc');setTimeout(()=>i.focus(),50);i.onkeydown=async e=>{if(e.key!=='Enter')return;e.preventDefault();e.stopPropagation();if(await sha(i.value)!==(cfg().pass||await sha('0213'))){beep(false);i.value='';return toast('Wrong passcode.')}
@@ -985,9 +1051,9 @@ const voidBox=()=>{const L=cart();if(!L.length)return;modal(`<b class="big">Void
   $('.sheet').onkeydown=e=>{const n=K.indexOf(document.activeElement);if(e.key==='Enter'&&n>=0){e.preventDefault();go()}if(/Arrow(Up|Down)/.test(e.key)){e.preventDefault();K[(n+(e.key==='ArrowUp'?-1:1)+K.length)%K.length].focus()}}}};
 
 const changeBox=rec=>{const t=total();if(!(rec>=t))return;
- modal(`<div style="text-align:center"><div style="font-size:22px">CHANGE</div><div style="font-size:clamp(56px,13vw,100px);font-weight:800;line-height:1.1;color:var(--pri)">${fmt(rec-t)}</div><p style="font-size:22px">Received ${fmt(rec)}<br>Total ${fmt(t)}</p></div><button class="btn" id="ok1" style="width:100%;min-height:60px;font-size:20px">Finish sale (Enter)</button><button class="btn" id="ok2" style="width:100%;margin-top:8px">Finish and print</button><button class="btn g" id="bk2" style="width:100%;margin-top:8px">Change the amount</button>`);
+ modal(`<div style="text-align:center"><div style="font-size:22px">CHANGE</div><div style="font-size:clamp(56px,13vw,100px);font-weight:800;line-height:1.1;color:var(--pri)">${fmt(rec-t)}</div><p style="font-size:22px">Received ${fmt(rec)}<br>Total ${fmt(t)}</p></div><button class="btn" id="ok1" style="width:100%;min-height:60px;font-size:20px">Finish sale (Enter)</button><button class="btn" id="ok2" style="width:100%;margin-top:8px">Finish and print</button><button class="btn" id="mi" style="width:100%;margin-top:8px;background:#F59E0B;color:#111">Add more items</button><button class="btn g" id="bk2" style="width:100%;margin-top:8px">Change the amount</button>`);
  let busy=false;const done=async pr=>{if(busy)return;busy=true;PM.m='Cash';PM.rec=rec;await complete();busy=false;if(!$('#rcpt'))return;$('#rcpt').insertAdjacentHTML('beforebegin',`<div style="text-align:center;font-size:34px;font-weight:800">Change ${fmt(rec-t)}</div>`);if(pr)print();[...document.querySelectorAll('.sheet button')].pop()?.focus()};
- $('#ok1').onclick=()=>done();$('#ok2').onclick=()=>done(true);$('#bk2').onclick=()=>payBox();$('.sheet').onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};setTimeout(()=>$('#ok1')?.focus(),120)};
+ $('#ok1').onclick=()=>done();$('#ok2').onclick=()=>done(true);$('#bk2').onclick=()=>payBox();$('#mi').onclick=()=>{closeM();if(P)$p('#pin2').focus()};$('.sheet').onkeydown=e=>{if(e.key==='Enter'&&e.repeat)e.preventDefault()};setTimeout(()=>$('#ok1')?.focus(),120)};
 let solo=false;addEventListener('mousedown',()=>solo=false);
 const qtyBox=()=>{const x=cart()[sel];if(!x)return toast('No items yet.');modal(`<b class="big">How many ${esc(x.p.name)}?</b><input id="qn" type="number" inputmode="numeric" min="1" placeholder="Now ${x.q}" style="font-size:40px;margin:10px 0"><button class="btn" id="qgo" style="width:100%">Set quantity (Enter)</button>`);
  const go=()=>{const n=Math.floor(+$('#qn').value);if(!(n>=1))return;if(n<x.q){closeM();return voidBox()}closeM();qty(x.p.id,0,n);paint()};$('#qgo').onclick=go;$('#qn').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)go()}};setTimeout(()=>$('#qn')?.focus(),50)};
@@ -1008,25 +1074,25 @@ const addBox=(code='')=>{stopScan();modal(`<b class="big">Item not listed</b><in
  $('#oa').onclick=go;['op','on','ob','oq'].forEach(x=>$('#'+x).onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.stopPropagation();if(!e.repeat)go()}});setTimeout(()=>$('#op')?.focus(),60)};
 window.otherItem=()=>addBox();
 const step=d=>{const x=cart()[sel];if(!x)return;if(d<0)return voidBox();qty(x.p.id,1);paint()};
-const full=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else Promise.resolve((e.requestFullscreen||e.webkitRequestFullscreen)?.call(e)).then(()=>navigator.keyboard?.lock?.(['Tab'])).catch(()=>{})};
+const full=()=>{const d=document,e=d.documentElement;if(d.fullscreenElement||d.webkitFullscreenElement)(d.exitFullscreen||d.webkitExitFullscreen).call(d);else Promise.resolve((e.requestFullscreen||e.webkitRequestFullscreen)?.call(e)).then(()=>navigator.keyboard?.lock?.(['Tab','Escape'])).catch(()=>{})};
 const focus1=s=>setTimeout(()=>$(s)?.focus(),60);
 const disc_=()=>{modal(`<b class="big">Discount in pesos</b><input id="dv" type="number" min="0" value="${D.v||''}"><button class="btn" id="dgo" style="width:100%">Apply</button>`);$('#dgo').onclick=()=>{D={t:'flat',v:Math.max(0,+$('#dv').value||0)};closeM();paint()};focus1('#dv')};
 const names=()=>{try{return JSON.parse(LS.names||'[]')}catch(e){return[]}};
 window.setCashier=n=>{n=(n||'').trim();if(!n)return;LS.cashier=n;delete PM.by;LS.names=JSON.stringify([...new Set([n,...names()])].slice(0,6));closeM();const c=$('#who');if(c)c.textContent=n};
 const who=()=>{modal(`<b class="big">Who is the cashier?</b><input id="cn2" placeholder="Name"><button class="btn" id="cgo" style="width:100%">Use this name</button>${names().map(n=>`<button class="btn g nm" style="width:100%;margin-top:8px">${esc(n)}</button>`).join('')}`);$('#cgo').onclick=()=>setCashier($('#cn2').value);document.querySelectorAll('.nm').forEach(b=>b.onclick=()=>setCashier(b.textContent));focus1('#cn2')};
-const ACT=[['open','Open cashier mode','Alt+K',()=>{}],['pay','Pay','Alt+P',payBox],['find','Search','Alt+S',()=>$p('#pin2').focus()],['void','Void','Alt+V',voidBox],['plus','Add 1','Tab',()=>step(1)],['qtyn','Set quantity','Ctrl+Tab',()=>qtyBox()],['hold','Reserve (hold)','Alt+H',()=>{if(cart().length)hold();else toast('No items to reserve.');paint()}],['held','Held orders','Alt+R',heldList],['other','Other item','Shift',()=>addBox()],
-['load','Load','Alt+L',()=>svcForm('load')],['cin','Cash In','Alt+I',()=>svcForm('in')],['cout','Cash Out','Alt+O',()=>svcForm('out')],['disc','Discount','Alt+C',disc_],['who','Change cashier','Alt+U',who],['full','Full screen','Alt+M',full],['link','Scanner setup','Alt+B',()=>linkBox()],['set','Settings','Alt+G',()=>settings()],['exit','Exit','Alt+X',()=>{P.remove();P=null;render(true);if(document.fullscreenElement)document.exitFullscreen()}]];
-const keys=()=>{let k={};try{k=JSON.parse(LS.keys3||'{}')}catch(e){}return Object.fromEntries(ACT.map(a=>[a[0],k[a[0]]||a[2]]))};
-const combo=e=>(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.ctrlKey||e.altKey?e.code.replace(/^(Key|Digit)/,''):e.key);
-const bar=()=>{const k=keys();$p('#pk').innerHTML=ACT.filter(a=>a[0]!=='open').map(a=>`<button data-a="${a[0]}"><kbd>${k[a[0]]}</kbd>${a[1]}</button>`).join('')};
+const ACT=[['open','Open cashier mode','Alt+K',()=>{}],['pay','Pay','Alt+P',payBox],['find','Search','Alt+S',()=>$p('#pin2').focus()],['void','Void','Alt+V',voidBox],['plus','Add 1','Tab',()=>step(1)],['qtyn','Set quantity','Ctrl+Tab',()=>{const v=$p('#pin2').value;qtyBox();if(/^\d{1,3}$/.test(v)){$p('#pin2').value='';setTimeout(()=>$('#qn').value=v,30)}}],['minus','Minus 1','-',()=>voidQty(true)],['voidq','Void quantity','Alt+Q',()=>voidQty()],['calc','Calculator','Alt+J',()=>calc()],['hold','Reserve (hold)','Alt+H',()=>{if(cart().length)hold();else toast('No items to reserve.');paint()}],['held','Held orders','Alt+R',heldList],['other','Other item','Shift',()=>{const v=$p('#pin2').value;$p('#pin2').value='';addBox();if(+v>0&&v.length<6)setTimeout(()=>$('#op').value=v,30)}],
+['load','Load','Alt+L',()=>svcForm('load')],['cin','Cash In','Alt+I',()=>svcForm('in')],['cout','Cash Out','Alt+O',()=>svcForm('out')],['disc','Discount','Alt+C',disc_],['who','Change cashier','Alt+U',who],['full','Full screen','Escape',full],['link','Scanner setup','Alt+B',()=>linkBox()],['set','Settings','Alt+G',()=>settings()],['exit','Exit','Alt+X',()=>{P.remove();P=null;render(true);if(document.fullscreenElement)document.exitFullscreen()}]];
+const keys=()=>{let k={};try{k=JSON.parse(LS.keys4||'{}')}catch(e){}return Object.fromEntries(ACT.map(a=>[a[0],a[0]==='full'?a[2]:k[a[0]]||a[2]]))};
+const combo=e=>(e.ctrlKey?'Ctrl+':'')+(e.altKey?'Alt+':'')+(e.ctrlKey||e.altKey?e.code.replace(/^(Key|Digit)/,''):e.key===' '?'Space':e.key.length===1?e.key.toUpperCase():e.key);
+const bar=()=>{const k=keys(),btn=a=>`<button data-a="${a[0]}"><i data-lucide="${ICON[a[0]]}"></i>${a[1]}<kbd>${k[a[0]]}</kbd></button>`;$p('#pk').innerHTML=ORDER.map(id=>btn(ACT.find(a=>a[0]===id))).join('');$p('#more').innerHTML=ACT.filter(a=>a[0]!=='open'&&!ORDER.includes(a[0])).map(btn).join('');lucide.createIcons()};
 let rec=null;
-window.keyBox=focus=>{rec=null;const k=keys();modal(`<b class="big">Shortcuts</b><p>Select an action, then press Alt with a letter or number. Esc cancels.</p>${ACT.map(a=>`<button class="row kb" data-a="${a[0]}" style="width:100%"><span>${a[1]}</span><b>${k[a[0]]}</b></button>`).join('')}<button class="btn g" id="kr" style="width:100%">Reset to default</button>`);
- $('#kr').onclick=()=>{LS.keys3='';if(P)bar();keyBox()};
+window.keyBox=focus=>{rec=null;const k=keys();modal(`<b class="big">Shortcuts</b><p>Select an action, then press any key or combination. Enter and Esc are reserved. A single letter or number works only while the search box is empty, and can clash with scanning.</p>${ACT.filter(a=>a[0]!=='full').map(a=>`<button class="row kb" data-a="${a[0]}" style="width:100%"><span>${a[1]}</span><b>${k[a[0]]}</b></button>`).join('')}<button class="btn g" id="kr" style="width:100%">Reset to default</button>`);
+ $('#kr').onclick=()=>{LS.keys4='';if(P)bar();keyBox()};
  document.querySelectorAll('.kb').forEach(b=>b.onclick=()=>{document.querySelectorAll('.kb').forEach(x=>x.lastChild.textContent=keys()[x.dataset.a]);rec=b.dataset.a;b.lastChild.textContent='Press the new keys'});
  if(focus)setTimeout(()=>$(`.kb[data-a="${focus}"]`)?.focus(),150)};
-addEventListener('keydown',e=>{if(!rec)return;if(!$('.kb')){rec=null;return}if(e.key==='Tab')return;e.preventDefault();e.stopImmediatePropagation();if(/^(Control|Alt|AltGraph|Shift|Meta)$/.test(e.key)||e.repeat)return;
- const id=rec,c=combo(e),n=keys();if(e.key==='Escape')return keyBox(id);if(!/^((Ctrl\+)?Alt\+\w+|Insert|Home|End|PageUp|PageDown|F\d+)$/.test(c))return toast('Hold Alt, then press a letter or number.');
- const o=Object.keys(n).find(x=>n[x]===c);if(o)n[o]=n[id];n[id]=c;LS.keys3=JSON.stringify(n);if(P)bar();keyBox(id);toast(o&&o!==id?'Saved. The two shortcuts were swapped.':'Shortcut saved.')},true);
+addEventListener('keydown',e=>{if(!rec)return;if(!$('.kb')){rec=null;return}e.preventDefault();e.stopImmediatePropagation();if(/^(Control|Alt|AltGraph|Meta)$/.test(e.key)||e.repeat)return;
+ const id=rec,c=combo(e),n=keys();if(e.key==='Escape')return keyBox(id);if(c==='Enter')return toast('Enter is kept for confirming.');
+ const o=Object.keys(n).find(x=>n[x]===c);if(o)n[o]=n[id];n[id]=c;LS.keys4=JSON.stringify(n);if(P)bar();keyBox(id);toast(o&&o!==id?'Saved. The two shortcuts were swapped.':'Shortcut saved.')},true);
 addEventListener('keyup',e=>{if(e.key==='Alt'&&(P||rec))e.preventDefault()},true);
 window.linkBox=()=>{modal(`<b class="big">Barcode scanner setup</b><p>This PC or tablet code: <b class="big">${station}</b></p><div class="chg" id="lst">Checking phone…</div><button class="btn" id="lc" style="width:100%">Copy phone pairing link</button><button class="btn g" id="ln" style="width:100%;margin-top:8px">Make a new code</button><button class="btn g" id="lt" style="width:100%;margin-top:8px">Test sound</button><button class="btn g" style="width:100%;margin-top:8px" onclick="phoneScan()">Make THIS device the scanner</button>`);
  $('#lc').onclick=()=>navigator.clipboard.writeText(location.origin+location.pathname+'?scan='+station).then(()=>toast('Link copied. Open it on the phone.'));$('#ln').onclick=()=>{station=LS.station=String(1000+Math.floor(Math.random()*9000));if(P)$p('#stn').textContent=station;linkBox()};$('#lt').onclick=testBeep};
@@ -1034,11 +1100,11 @@ const linked=()=>Date.now()-(S.settings.find(x=>x.id==='hb-'+station)?.ts||0)<25
 /* correct a wrong device clock using the web server's time */
 const now0=Date.now;fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const off=Date.parse(r.headers.get('date'))-now0();if(Math.abs(off)>30000)Date.now=()=>now0()+off}).catch(()=>{});
 window.cashierMode=()=>{if(innerWidth<768)return toast('Cashier mode is for PC and tablet. On a phone, use Settings, then scanner.');closeM();go('home');P=document.createElement('div');P.id='pos';sig='';
- P.innerHTML=`<header><div class="lg"><img src="AnitaLogo.png" alt="" onerror="this.remove()">Anita <span>Sari-Sari Store</span></div><div>Cashier: <b id="who">${esc(cashier())}</b> | Scanner <b id="stn">${station}</b>: <b id="con"></b><br><b id="clk"></b></div></header><div class="big2"><div>Items<b id="pq"></b></div><div>Total<b id="pt"></b></div></div><div id="pl"></div><div id="pk"></div><div id="pe"><div id="ps"></div><input id="pin2" autocomplete="off" placeholder="Scan barcode or type product name (3*name for three)"></div>`;
- document.body.appendChild(P);bar();full();$p('#pk').onclick=e=>{const b=e.target.closest('button');if(b)ACT.find(a=>a[0]===b.dataset.a)[3]()};$p('#pl').onclick=e=>{const r=e.target.closest('tr');if(r&&r.rowIndex){sel=r.rowIndex-1;paint()}};$p('#pin2').oninput=()=>{hi=0;sugg()};paint();$p('#pin2').focus()};
-addEventListener('keydown',e=>{solo=e.key==='Shift'&&!e.repeat;act=Date.now();if(!P){if(!rec&&combo(e)===keys().open){e.preventDefault();cashierMode()}return}if(open()){if(e.altKey&&!rec)e.preventDefault();if(e.key==='F2'&&!rec){e.preventDefault();e.stopImmediatePropagation()}return}
- e.stopImmediatePropagation();const k=e.key,m=keys(),c=combo(e),f=c==='Shift'?null:ACT.find(a=>m[a[0]]===c),n=matches().length;
- if(k==='Delete'){e.preventDefault();voidBox()}else if(e.key==='+'){e.preventDefault();step(1)}else if(c==='Alt+A'&&!f){e.preventDefault();qtyBox()}else if(f){e.preventDefault();f[3]()}else if(k==='Enter'){e.preventDefault();enter()}else if(k==='-'&&!$p('#pin2').value){e.preventDefault();voidBox()}
+ P.innerHTML=`<div class="big2"><div>Items<b id="pq"></b></div><div>Total<b id="pt"></b></div></div><div id="pl"></div><div id="pe"><div id="ps"></div><div style="display:flex;gap:6px"><input id="pin2" autocomplete="off" ${touch?'inputmode="none"':''} placeholder="Barcode or product name"><button class="ic" id="abc" style="background:#15803D;width:64px">ABC</button></div></div><div id="pk"></div><div id="side"><div id="info">Cashier: <span id="who">${esc(cashier())}</span><br><span id="clk"></span><br>Scanner <span id="stn">${station}</span>: <span id="con"></span></div><div id="brand"><b>Anita</b>Sari-Sari Store</div><div id="np"></div><div id="more"></div></div>`;
+ document.body.appendChild(P);letters=false;sidePad();$p('#abc').onclick=()=>{letters=!letters;sidePad()};$p('#pin2').onkeydown=e=>{if(e.key==='Enter'&&!e.isTrusted){e.stopPropagation();enter()}};bar();full();$p('#more').onclick=$p('#pk').onclick=e=>{const b=e.target.closest('button');if(b)ACT.find(a=>a[0]===b.dataset.a)[3]()};$p('#pl').onclick=e=>{const r=e.target.closest('tr');if(r&&r.rowIndex){sel=r.rowIndex-1;paint()}};$p('#pin2').oninput=()=>{hi=0;sugg()};paint();$p('#pin2').focus()};
+addEventListener('keydown',e=>{solo=e.key==='Shift'&&!e.repeat;act=Date.now();if(!P){if(!rec&&!/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.nodeName)&&combo(e)===keys().open){e.preventDefault();cashierMode()}return}if(open()){if(e.altKey&&!rec)e.preventDefault();if(e.key==='F2'&&!rec){e.preventDefault();e.stopImmediatePropagation()}return}
+ e.stopImmediatePropagation();const k=e.key,m=keys(),c=combo(e),f=c==='Shift'||(c.length===1&&$p('#pin2').value)?null:ACT.find(a=>m[a[0]]===c),n=matches().length;
+ if(k==='Delete'&&!f){e.preventDefault();voidBox()}else if(k==='+'&&!f&&!$p('#pin2').value){e.preventDefault();step(1)}else if(c==='Alt+A'&&!f){e.preventDefault();qtyBox()}else if(f){e.preventDefault();f[3]()}else if(k==='Enter'){e.preventDefault();enter()}else if(k==='-'&&!$p('#pin2').value){e.preventDefault();voidBox()}
  else if(k==='ArrowUp'||k==='ArrowDown'){e.preventDefault();const d=k==='ArrowUp'?-1:1;if(n){hi=(hi+d+n)%n;sugg()}else{sel+=d;paint()}}else if(k==='Escape'){$p('#pin2').value='';sugg()}else $p('#pin2').focus()},true);
 
 /* phone as scanner */
@@ -1052,7 +1118,7 @@ window.phoneScan=code=>{if(code===undefined)code=LS.link||'';if(!code){modal('<b
 
 /* receive scans, show total on phone, 5-minute reset */
 const used=new Set();
-setInterval(()=>{if(P){$p('#clk').textContent=new Date(Date.now()).toLocaleString('en-PH',{timeZone:'Asia/Manila',weekday:'short',month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});$p('#con').textContent=linked()?'connected':'not connected';if(!open()&&document.activeElement===document.body)$p('#pin2').focus();if(!open())S.settings.filter(x=>x.station===station&&x.id.startsWith('scan-')&&!used.has(x.id)).forEach(x=>{if(open())return;used.add(x.id);if(x.code){const f=findCode(x.code);if(f)add(f);else addBox(x.code)}const p=S.products.find(y=>y.id===x.pid);if(p&&Date.now()-x.ts<6e5)add(p);DB.del('settings',x.id)});paint()}
+setInterval(()=>{if(P){{const d=new Date(Date.now()),z={timeZone:'Asia/Manila'};$p('#clk').innerHTML=`<b>${d.toLocaleTimeString('en-PH',{...z,hour:'numeric',minute:'2-digit',second:'2-digit'})}</b><span>${d.toLocaleDateString('en-PH',{...z,weekday:'long',month:'long',day:'numeric',year:'numeric'})}</span>`}$p('#con').textContent=linked()?'connected':'not connected';if(!open()&&document.activeElement===document.body)$p('#pin2').focus();if(!open())S.settings.filter(x=>x.station===station&&x.id.startsWith('scan-')&&!used.has(x.id)).forEach(x=>{if(open())return;used.add(x.id);if(x.code){const f=findCode(x.code);if(f)add(f);else addBox(x.code)}const p=S.products.find(y=>y.id===x.pid);if(p&&Date.now()-x.ts<6e5)add(p);DB.del('settings',x.id)});paint()}
  const l=$('#lst');if(l){l.textContent=linked()?'Phone connected and ready':'No phone connected yet';l.className='chg '+(linked()?'ok':'bad')}
  const t=$('#ptot');if(t){const s=S.settings.find(x=>x.id==='pos-'+LS.link);if(s)t.textContent='PC total: '+fmt(s.total)}
  if($('#ptot'))act=Date.now();
