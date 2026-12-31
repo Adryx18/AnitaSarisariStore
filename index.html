@@ -963,7 +963,7 @@ const flags=()=>{document.body.classList.toggle('noimg',on('noimg'));document.bo
 window.setFlag=(k,v)=>{LS[k]=v?'1':'';flags();document.querySelectorAll('.rs-hide').forEach(e=>e.classList.remove('rs-hide'));render(true);restock()};
 window.setVol=v=>{LS.vol=v};window.testBeep=()=>beep(true);
 window.settings=()=>{const row=(k,t)=>`<label class="row"><span>${t}</span><input type="checkbox" style="width:22px;height:22px" ${on(k)?'checked':''} onchange="setFlag('${k}',this.checked)"></label>`;
- modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button><label>Beep sound file</label><input type="file" accept="audio/*" onchange="setSnd('snd_beep',this.files[0])"><label>Payment sound file</label><input type="file" accept="audio/*" onchange="setSnd('snd_done',this.files[0])"><button class="btn g" style="width:100%" onclick="doneSound()">Test payment sound</button><button class="btn g" style="width:100%;margin:8px 0" onclick="clearSnd()">Use default sounds</button><button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
+ modal(`<b class="big">Settings</b>${row('norestock','Hide all restock features')}${row('noimg','Hide product images and icons')}${row('mute','Mute scanner sound')}<label class="row"><span>Volume</span><input type="range" min="0" max="100" value="${vol()*100}" oninput="setVol(this.value)" onchange="testBeep()"></label><button class="btn g" style="width:100%" onclick="testBeep()">Test sound</button>${sndUI('snd_beep','Scanner beep')}${sndUI('snd_done','Successful payment sound')}<button class="btn" style="width:100%;margin-top:8px" onclick="linkBox()">Barcode scanner setup</button><button class="btn g" style="width:100%;margin-top:8px" onclick="keyBox()">Change keyboard shortcuts</button>`)};
 
 /* ===== V2: sounds, offline, on-screen pads, calculator ===== */
 css.textContent+=`
@@ -982,13 +982,29 @@ css.textContent+=`
 #yay{position:fixed;inset:0;z-index:99;display:grid;place-items:center;pointer-events:none}#yay div{background:#15803D;color:#fff;border-radius:50%;width:220px;height:220px;display:grid;place-items:center;font-size:30px;font-weight:800;animation:yay 1.4s forwards}@keyframes yay{0%{transform:scale(0)}25%{transform:scale(1.15)}40%,75%{transform:scale(1);opacity:1}100%{opacity:0}}`;
 
 const touch=matchMedia('(pointer:coarse)').matches;
-const play=k=>{if(!LS[k])return false;const a=new Audio(LS[k]);a.volume=vol();a.play().catch(()=>{});return true};
+const saved=k=>S.settings.find(x=>x.id===k),ready={},decoded={};
+const play=k=>{const d=saved(k);if(!d)return false;const c=decoded[k];if(!c||c.ts!==d.ts){load(k,d);return false}unlockSound();const n=AC.createBufferSource(),g=AC.createGain();n.buffer=c.buf;g.gain.value=vol();n.connect(g);g.connect(AC.destination);n.start();return true};
+const bytes=u=>Uint8Array.from(atob(u.split(',')[1]),c=>c.charCodeAt(0)).buffer;
+const load=(k,d)=>{unlockSound();AC.decodeAudioData(bytes(d.data)).then(buf=>decoded[k]={ts:d.ts,buf}).catch(()=>{})};
+/* any video or audio file becomes a short, loud, small WAV clip */
+const toClip=async(file,secs)=>{unlockSound();const b=await AC.decodeAudioData(await file.arrayBuffer()),a=b.getChannelData(0);let peak=0;for(const v of a)peak=Math.max(peak,Math.abs(v));if(!peak)throw 0;
+ let st=0;while(Math.abs(a[st])<peak*.05)st++;const R=22050,step=b.sampleRate/R,n=Math.min(Math.floor((a.length-st)/step),R*secs),v=new DataView(new ArrayBuffer(44+n*2)),w=(o,t)=>[...t].forEach((c,i)=>v.setUint8(o+i,c.charCodeAt(0)));
+ w(0,'RIFF');v.setUint32(4,36+n*2,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,1,true);v.setUint32(24,R,true);v.setUint32(28,R*2,true);v.setUint16(32,2,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*2,true);
+ for(let i=0;i<n;i++)v.setInt16(44+i*2,a[st+Math.floor(i*step)]/peak*32000,true);
+ const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result);f.readAsDataURL(new Blob([v],{type:'audio/wav'}))});return{data,secs:(n/R).toFixed(1)}};
+const status=k=>{const d=saved(k);return d?`In use now: ${esc(d.name)} (saved ${new Date(d.ts).toLocaleString('en-PH')})`:'In use now: default sound'};
+window.sndUI=(k,title)=>`<div style="border:1px solid var(--bd);border-radius:12px;padding:10px;margin:8px 0"><b>${title}</b><div id="st_${k}" class="chg ok">${status(k)}</div><input type="file" onchange="pickSnd('${k}',this.files[0])"><div id="pk_${k}">Choose a video or audio file, then Save.</div><button class="btn g" style="width:100%" onclick="playSnd('${k}')">Play current sound</button><button class="btn" id="sv_${k}" style="width:100%;margin-top:6px" disabled onclick="saveSnd('${k}')">Save as new sound</button><button class="btn g" style="width:100%;margin-top:6px" onclick="clearSnd('${k}')">Use default</button></div>`;
+window.pickSnd=async(k,f)=>{if(!f)return;const m=$('#pk_'+k);$('#sv_'+k).disabled=true;delete ready[k];m.textContent='Reading '+f.name+'…';try{const c=await toClip(f,k==='snd_beep'?2:8);ready[k]={...c,name:f.name};m.textContent=`Ready: ${f.name} (${c.secs}s). Not saved yet.`;$('#sv_'+k).disabled=false}catch(e){m.textContent='No sound could be read from this file. Try an MP3, M4A, WAV or MP4 file.'}};
+window.saveSnd=async k=>{const r=ready[k];if(!r)return;const doc={id:k,data:r.data,name:r.name,ts:Date.now()},m=$('#pk_'+k);m.textContent='Saving…';try{await DB.save('settings',doc)}catch(e){m.textContent='Not saved: '+(e.code||e.message);return}
+ S.settings=[...S.settings.filter(x=>x.id!==k),doc];load(k,doc);delete ready[k];$('#sv_'+k).disabled=true;$('#st_'+k).textContent=status(k).replace(/&amp;/g,'&');m.textContent=(!firebaseConfig.apiKey||/Demo mode/.test($('#banner').textContent))?'Saved on this device only (no cloud sync).':navigator.onLine?'Saved. Other signed-in devices receive it through cloud sync.':'Saved on this device. It reaches other devices when internet returns.'};
+window.playSnd=async k=>{const d=saved(k);if(!d)return k==='snd_beep'?beep(true):doneSound();unlockSound();if(decoded[k]?.ts!==d.ts)decoded[k]={ts:d.ts,buf:await AC.decodeAudioData(bytes(d.data))};const m=LS.mute;LS.mute='';play(k);LS.mute=m};
+setInterval(()=>['snd_beep','snd_done'].forEach(k=>{const d=saved(k);if(d&&decoded[k]?.ts!==d.ts&&typeof AC!=='undefined'&&AC)load(k,d)}),3000);
 const synth=beep;beep=(ok=true)=>{if(ok&&!on('mute')&&play('snd_beep'))return;synth(ok)};window.testBeep=()=>beep(true);
 window.doneSound=()=>{if(on('mute')||play('snd_done'))return;unlockSound();try{const n=AC.currentTime,g0=AC.createGain();g0.gain.value=vol();g0.connect(AC.destination);
  const tone=(f,t,d,type,v)=>{const o=AC.createOscillator(),g=AC.createGain();o.type=type;o.frequency.value=f;g.gain.setValueAtTime(v,n+t);g.gain.exponentialRampToValueAtTime(.001,n+t+d);o.connect(g);g.connect(g0);o.start(n+t);o.stop(n+t+d)};
  for(let i=0;i<10;i++)tone(130+(i%2)*60,i*.05,.035,'sawtooth',.35);[1568,2093,2637].forEach(f=>tone(f,.55,.9,'triangle',.4))}catch(e){}};
-window.setSnd=(k,f)=>{if(!f)return;if(f.size>1e6)return toast('Choose a sound file under 1 MB.');const r=new FileReader();r.onload=()=>{try{LS[k]=r.result;toast('Sound saved.')}catch(e){toast('Not enough storage for that file.')}};r.readAsDataURL(f)};
-window.clearSnd=()=>{delete LS.snd_beep;delete LS.snd_done;toast('Default sounds restored.')};
+window.clearSnd=async k=>{await DB.del('settings',k);S.settings=S.settings.filter(x=>x.id!==k);const e=$('#st_'+k);if(e)e.textContent=status(k);toast('Default sound restored.')};
+delete LS.snd_beep;delete LS.snd_done;
 const c0=complete;complete=async(...a)=>{await c0(...a);if($('#rcpt')){doneSound();const y=document.createElement('div');y.id='yay';y.innerHTML='<div>✓ PAID</div>';document.body.appendChild(y);setTimeout(()=>y.remove(),1500)}};window.complete=complete;
 
 /* on-screen number pad */
